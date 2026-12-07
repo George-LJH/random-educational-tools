@@ -1,4 +1,4 @@
-
+import re
 def codonChart(wordList):
     if len(wordList) > 3:
         return "CODON ERROR"
@@ -73,9 +73,24 @@ def TemplateToRNA(template):
         elif chars[i] == "C":
             chars[i] = "G"
         elif chars[i] == "A":
-            chars[i] == "U"
+            chars[i] = "U"
         elif chars[i] == "T":
             chars[i] = "A"
     return "".join(chars)
 def codingToRNA(coding):
     return coding.replace("T", "U")
+def DnaToProteins(DNA, template):
+    result = []
+    if template:
+        Template = TemplateToRNA(DNA)
+    else:
+        Template = codingToRNA(DNA)
+    for i in range(0, len(Template), 3):
+        codon = Template[i:i + 3]
+        if len(codon) < 3:
+            break
+        aminoAcid = codonChart(codon)
+        result += [aminoAcid]
+    return " ".join(result)
+def processInput(inputStr):
+    return re.sub(r'[^ATCG]', '', inputStr.upper())
