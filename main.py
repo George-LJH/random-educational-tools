@@ -85,12 +85,15 @@ def DnaToProteins(DNA, template):
         Template = TemplateToRNA(DNA)
     else:
         Template = codingToRNA(DNA)
+    result += [Template]
+    result += [[],[]]
     for i in range(0, len(Template), 3):
         codon = Template[i:i + 3]
+        result[1] += [codon]
         if len(codon) < 3:
             break
         aminoAcid = codonChart(codon)
-        result += [aminoAcid]
-    return " ".join(result)
+        result[2] += [aminoAcid]
+    return result
 def processInput(inputStr):
     return re.sub(r'[^ATCG]', '', inputStr.upper())
