@@ -79,7 +79,7 @@ def TemplateToRNA(template):
     return "".join(chars)
 def codingToRNA(coding):
     return coding.replace("T", "U")
-def DnaToProteins(DNA, template):
+def DnaToProteins(DNA, template, offset=0):
     result = []
     if template:
         Template = TemplateToRNA(DNA)
@@ -87,7 +87,7 @@ def DnaToProteins(DNA, template):
         Template = codingToRNA(DNA)
     result += [Template]
     result += [[],[]]
-    for i in range(0, len(Template), 3):
+    for i in range(offset, len(Template), 3):
         codon = Template[i:i + 3]
         result[1] += [codon]
         if len(codon) < 3:
@@ -97,3 +97,8 @@ def DnaToProteins(DNA, template):
     return result
 def processInput(inputStr):
     return re.sub(r'[^ATCG]', '', inputStr.upper())
+
+data = DnaToProteins(processInput("TAC-CCG-AAA AAA ACT"), True, offset=0)
+print(" ".join(data[1]))
+print(" ".join(data[2]))
+
