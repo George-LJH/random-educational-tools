@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Easy Lang IDE</title>
+
+    <link rel="stylesheet" href="https://pyscript.net/releases/2026.3.1/core.css">
+    <script type="module" src="https://pyscript.net/releases/2026.3.1/core.js"></script>
+
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            margin: 0 auto;
+            max-width: 900px;
+            padding: 2rem 1rem;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        button {
+            cursor: pointer;
+            padding: 0.5rem 0.8rem;
+        }
+
+        #editor {
+            box-sizing: border-box;
+            font: 1rem/1.5 ui-monospace, monospace;
+            min-height: 55vh;
+            padding: 1rem;
+            resize: vertical;
+            width: 100%;
+        }
+
+        #terminal {
+            background: #111827;
+            border: 1px solid #374151;
+            border-radius: 0.4rem;
+            color: #f9fafb;
+            min-height: 5rem;
+            padding: 1rem;
+        }
+
+        #terminal-output {
+            margin: 0;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        #terminal-form {
+            align-items: center;
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+
+        #terminal-form[hidden] {
+            display: none;
+        }
+
+        #terminal-input {
+            background: transparent;
+            border: 0;
+            color: inherit;
+            flex: 1;
+            font: inherit;
+            min-width: 0;
+            outline: none;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>Easy Lang IDE</h1>
+        <p>Write Easy code or open a local <code>.easy</code> file, then run it.</p>
+
+        <div class="toolbar">
+            <button id="open-file" type="button">Open .easy file</button>
+            <input id="file-picker" type="file" accept=".easy,text/plain" hidden>
+            <button id="save-file" type="button">Save .easy file</button>
+            <button id="run" type="button">Run</button>
+        </div>
+
+        <label for="editor">Easy code</label>
+        <textarea id="editor" spellcheck="false" autocomplete="off">show "Hello, Easy!" ;</textarea>
+
+        <h2>Terminal</h2>
+        <section id="terminal" aria-label="Easy program terminal">
+            <pre id="terminal-output" aria-live="polite"></pre>
+            <form id="terminal-form" hidden>
+                <label for="terminal-input">&gt;</label>
+                <input id="terminal-input" type="text" autocomplete="off" aria-label="Terminal input">
+                <button type="submit">Enter</button>
+            </form>
+        </section>
+    </main>
+
+    <script type="py"
+        config='{"files":{"lang.py":"./lang.py"}}'>
+from js import document, window
+from pyscript import when
+from lang import run_source
+
+pending_input = None
+
+
+async def read_input():
+    import asyncio
+
+    global pending_input
+    pending_input = asyncio.get_running_loop().create_future()
+    form = document.querySelector("#terminal-form")
+    form.hidden = False
+    document.querySelector("#terminal-input").focus()
+    try:
+        return await pending_input
+    finally:
+        pending_input = None
+        form.hidden = True
+
+
+def write_output(text):
+    terminal = document.querySelector("#terminal-output")
+    clear_code = "\x1b[H\x1b[2J"
+    if clear_code in text:
+        terminal.textContent = text.split(clear_code)[-1]
+    else:
+        terminal.textContent += text
+    terminal.scrollTop = terminal.scrollHeight
+
+
+@when("submit", "#terminal-form")
+def submit_input(event):
+    event.preventDefault()
+    if pending_input is None:
+        return
+
+    field = document.querySelector("#terminal-input")
+    value = str(field.value)
+    field.value = ""
+    write_output(value + "\n")
+    pending_input.set_result(value)
+
+
+@when("click", "#run")
+async def run_code(event):
+    button = document.querySelector("#run")
+    button.disabled = True
+    document.querySelector("#terminal-output").textContent = ""
+    try:
+        await run_source(
+            document.querySelector("#editor").value,
+            input_fn=read_input,
+            output_fn=write_output,
+        )
+    except Exception as error:
+        write_output(f"\nError: {error}")
+    finally:
+        button.disabled = False
+    </script>
+
+    <script>
+        const editor = document.querySelector("#editor");
+        const filePicker = document.querySelector("#file-picker");
+        let currentFilename = "program.easy";
+
+        document.querySelector("#open-file").addEventListener("click", () => {
+            filePicker.click();
+        });
+
+        filePicker.addEventListener("change", async () => {
+            const file = filePicker.files[0];
+            if (!file) return;
+
+            try {
+                editor.value = await file.text();
+                currentFilename = file.name;
+                document.title = `${file.name} - Easy Lang IDE`;
+            } catch (error) {
+                window.alert(`Could not open file: ${error.message}`);
+            } finally {
+                filePicker.value = "";
+            }
+        });
+
+        document.querySelector("#save-file").addEventListener("click", () => {
+            const blob = new Blob([editor.value], { type: "text/plain;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = currentFilename;
+            link.click();
+            URL.revokeObjectURL(url);
+        });
+    </script>
+</body>
+
+</html>

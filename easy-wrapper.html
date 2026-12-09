@@ -38,12 +38,40 @@
             width: 100%;
         }
 
-        #output {
-            border: 1px solid #888;
+        #terminal {
+            background: #111827;
+            border: 1px solid #374151;
+            border-radius: 0.4rem;
+            color: #f9fafb;
             min-height: 5rem;
-            overflow-wrap: anywhere;
             padding: 1rem;
+        }
+
+        #terminal-output {
+            margin: 0;
+            overflow-wrap: anywhere;
             white-space: pre-wrap;
+        }
+
+        #terminal-form {
+            align-items: center;
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+
+        #terminal-form[hidden] {
+            display: none;
+        }
+
+        #terminal-input {
+            background: transparent;
+            border: 0;
+            color: inherit;
+            flex: 1;
+            font: inherit;
+            min-width: 0;
+            outline: none;
         }
     </style>
 </head>
@@ -63,8 +91,15 @@
         <label for="editor">Easy code</label>
         <textarea id="editor" spellcheck="false" autocomplete="off">show "Hello, Easy!" ;</textarea>
 
-        <h2>Output</h2>
-        <pre id="output" aria-live="polite"></pre>
+        <h2>Terminal</h2>
+        <section id="terminal" aria-label="Easy program terminal">
+            <pre id="terminal-output" aria-live="polite"></pre>
+            <form id="terminal-form" hidden>
+                <label for="terminal-input">&gt;</label>
+                <input id="terminal-input" type="text" autocomplete="off" aria-label="Terminal input">
+                <button type="submit">Enter</button>
+            </form>
+        </section>
     </main>
 
     <script type="py"
@@ -73,22 +108,62 @@ from js import document, window
 from pyscript import when
 from lang import run_source
 
+pending_input = None
 
-def read_input():
-    value = window.prompt("Easy input")
-    return "" if value is None else str(value)
+
+async def read_input():
+    import asyncio
+
+    global pending_input
+    pending_input = asyncio.get_running_loop().create_future()
+    form = document.querySelector("#terminal-form")
+    form.hidden = False
+    document.querySelector("#terminal-input").focus()
+    try:
+        return await pending_input
+    finally:
+        pending_input = None
+        form.hidden = True
+
+
+def write_output(text):
+    terminal = document.querySelector("#terminal-output")
+    clear_code = "\x1b[H\x1b[2J"
+    if clear_code in text:
+        terminal.textContent = text.split(clear_code)[-1]
+    else:
+        terminal.textContent += text
+    terminal.scrollTop = terminal.scrollHeight
+
+
+@when("submit", "#terminal-form")
+def submit_input(event):
+    event.preventDefault()
+    if pending_input is None:
+        return
+
+    field = document.querySelector("#terminal-input")
+    value = str(field.value)
+    field.value = ""
+    write_output(value + "\n")
+    pending_input.set_result(value)
 
 
 @when("click", "#run")
-def run_code(event):
-    output = document.querySelector("#output")
+async def run_code(event):
+    button = document.querySelector("#run")
+    button.disabled = True
+    document.querySelector("#terminal-output").textContent = ""
     try:
-        output.textContent = run_source(
+        await run_source(
             document.querySelector("#editor").value,
             input_fn=read_input,
+            output_fn=write_output,
         )
     except Exception as error:
-        output.textContent = f"Error: {error}"
+        write_output(f"\nError: {error}")
+    finally:
+        button.disabled = False
     </script>
 
     <script>

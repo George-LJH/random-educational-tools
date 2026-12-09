@@ -1,52 +1,57 @@
 from typing import Any
 from collections import deque
+import asyncio
+import inspect
 import shlex
 from pathlib import Path
 import sys
 import random
 
 variables: dict[Any, Any] = {}
-def evaluate(tokens, variables):
+
+
+async def evaluate(tokens, variables, input_fn=input):
     token = tokens.popleft()
     if token == "let":
         name = tokens.popleft()
-        value = evaluate(tokens, variables)
+        value = await evaluate(tokens, variables, input_fn)
         variables[name] = value
         return value
     elif token == "show":
-        val = evaluate(tokens, variables)
+        val = await evaluate(tokens, variables, input_fn)
         print(val)
         return val
     elif token == "add":
-        return evaluate(tokens, variables) + evaluate(tokens, variables)
+        return await evaluate(tokens, variables, input_fn) + await evaluate(tokens, variables, input_fn)
     elif token == "divide":
-        return evaluate(tokens, variables) / evaluate(tokens, variables)
+        return await evaluate(tokens, variables, input_fn) / await evaluate(tokens, variables, input_fn)
     elif token == "subtract":
-        return evaluate(tokens, variables) - evaluate(tokens, variables)
+        return await evaluate(tokens, variables, input_fn) - await evaluate(tokens, variables, input_fn)
     elif token == "multiply":
-        return evaluate(tokens, variables) * evaluate(tokens, variables)
+        return await evaluate(tokens, variables, input_fn) * await evaluate(tokens, variables, input_fn)
     elif token == "input":
-        return input()
+        value = input_fn()
+        return await value if inspect.isawaitable(value) else value
     elif token == "gt":
-        return evaluate(tokens, variables) > evaluate(tokens, variables)
+        return await evaluate(tokens, variables, input_fn) > await evaluate(tokens, variables, input_fn)
     elif token == "lt":
-        return evaluate(tokens, variables) < evaluate(tokens, variables)
+        return await evaluate(tokens, variables, input_fn) < await evaluate(tokens, variables, input_fn)
     elif token == "eq":
-        return evaluate(tokens, variables) == evaluate(tokens, variables)
+        return await evaluate(tokens, variables, input_fn) == await evaluate(tokens, variables, input_fn)
     elif token == "gte":
-        return evaluate(tokens, variables) >= evaluate(tokens, variables)
+        return await evaluate(tokens, variables, input_fn) >= await evaluate(tokens, variables, input_fn)
     elif token == "lte":
-        return evaluate(tokens, variables) <= evaluate(tokens, variables)
+        return await evaluate(tokens, variables, input_fn) <= await evaluate(tokens, variables, input_fn)
     elif token == "and":
-        return evaluate(tokens, variables) and evaluate(tokens, variables)
+        return await evaluate(tokens, variables, input_fn) and await evaluate(tokens, variables, input_fn)
     elif token == "or":
-        return evaluate(tokens, variables) or evaluate(tokens, variables)
+        return await evaluate(tokens, variables, input_fn) or await evaluate(tokens, variables, input_fn)
     elif token == "not":
-        return not evaluate(tokens, variables)
+        return not await evaluate(tokens, variables, input_fn)
     elif token == "ne":
-        return evaluate(tokens, variables) != evaluate(tokens, variables)
+        return await evaluate(tokens, variables, input_fn) != await evaluate(tokens, variables, input_fn)
     elif token == "(":
-        condition = evaluate(tokens, variables)
+        condition = await evaluate(tokens, variables, input_fn)
         if not tokens or tokens.popleft() != ")":
             raise ValueError("Expected ')'")
         return condition
@@ -57,13 +62,16 @@ def evaluate(tokens, variables):
 
         
     elif token == "number":
-        return int(evaluate(tokens, variables))
+        return int(await evaluate(tokens, variables, input_fn))
     elif token == "string":
-        return str(evaluate(tokens, variables))
+        return str(await evaluate(tokens, variables, input_fn))
     elif token == "exit":
         exit()
     elif token == "randint":
-        return random.randint(evaluate(tokens, variables), evaluate(tokens, variables))
+        return random.randint(
+            await evaluate(tokens, variables, input_fn),
+            await evaluate(tokens, variables, input_fn),
+        )
     else:
         if token in variables:
             return variables[token]
@@ -90,7 +98,7 @@ def readGroup(tokens, opening, closing):
         group.append(token)
 
     raise ValueError(f"Expected '{closing}'")
-def run(tokens, variables):
+async def run(tokens, variables, input_fn=input):
     while tokens:
         if tokens[0] == ";":
             tokens.popleft()
@@ -105,49 +113,59 @@ def run(tokens, variables):
                 condition.extend(condition_tokens)
                 condition.append(")")
 
-                if not evaluate(condition, variables):
+                if not await evaluate(condition, variables, input_fn):
                     break
 
-                run(deque(body), variables)
+                await run(deque(body), variables, input_fn)
 
         elif tokens[0] == "(":
-            condition = evaluate(tokens, variables)
+            condition = await evaluate(tokens, variables, input_fn)
             true_block = readBlock(tokens)
             false_block = readBlock(tokens)
-            run(true_block if condition else false_block, variables)
+            await run(true_block if condition else false_block, variables, input_fn)
 
         else:
-            evaluate(tokens, variables)
+            await evaluate(tokens, variables, input_fn)
 
 def readBlock(tokens):
     return readGroup(tokens, "{", "}")
 
 
-def run_source(source, input_fn=input):
-    import builtins
+class OutputCapture:
+    def __init__(self, output_fn):
+        from io import StringIO
+
+        self.buffer = StringIO()
+        self.output_fn = output_fn
+
+    def write(self, text):
+        self.buffer.write(text)
+        if self.output_fn is not None:
+            self.output_fn(text)
+        return len(text)
+
+    def flush(self):
+        pass
+
+
+async def run_source(source, input_fn=input, output_fn=None):
     from contextlib import redirect_stdout
-    from io import StringIO
 
-    output = StringIO()
+    output = OutputCapture(output_fn)
     tokens: deque[str] = deque(shlex.split(source, posix=False))
-    original_input = builtins.input
-    try:
-        builtins.input = input_fn
-        with redirect_stdout(output):
-            run(tokens, {})
-    finally:
-        builtins.input = original_input
-    return output.getvalue()
+    with redirect_stdout(output):
+        await run(tokens, {}, input_fn)
+    return output.buffer.getvalue()
 
 
-def main():
+async def main():
     if len(sys.argv) > 2:
         raise SystemExit("Usage: python lang.py <file.easy> or python lang.py")
 
     if len(sys.argv) == 2:
         code = Path(sys.argv[1]).read_text(encoding="utf-8")
         tokens: deque[str] = deque(shlex.split(code, posix=False))
-        run(tokens, variables)
+        await run(tokens, variables)
         return
 
     while True:
@@ -158,8 +176,8 @@ def main():
         if not code.strip():
             continue
         tokens: deque[str] = deque(shlex.split(code, posix=False))
-        run(tokens, variables)
+        await run(tokens, variables)
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
