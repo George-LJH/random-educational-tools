@@ -1,16 +1,9 @@
-import readline
 from typing import Any
 from collections import deque
 import shlex
 from pathlib import Path
 import sys
 import random
-if len(sys.argv) > 2:
-    raise SystemExit("Usage: python lang.py <file.easy> or python lang.py")
-if len(sys.argv) == 2:
-    code = Path(sys.argv[1]).read_text(encoding="utf-8")
-
-
 
 variables: dict[Any, Any] = {}
 def evaluate(tokens, variables):
@@ -128,7 +121,35 @@ def run(tokens, variables):
 
 def readBlock(tokens):
     return readGroup(tokens, "{", "}")
-if len(sys.argv) == 1:
+
+
+def run_source(source, input_fn=input):
+    import builtins
+    from contextlib import redirect_stdout
+    from io import StringIO
+
+    output = StringIO()
+    tokens: deque[str] = deque(shlex.split(source, posix=False))
+    original_input = builtins.input
+    try:
+        builtins.input = input_fn
+        with redirect_stdout(output):
+            run(tokens, {})
+    finally:
+        builtins.input = original_input
+    return output.getvalue()
+
+
+def main():
+    if len(sys.argv) > 2:
+        raise SystemExit("Usage: python lang.py <file.easy> or python lang.py")
+
+    if len(sys.argv) == 2:
+        code = Path(sys.argv[1]).read_text(encoding="utf-8")
+        tokens: deque[str] = deque(shlex.split(code, posix=False))
+        run(tokens, variables)
+        return
+
     while True:
         try:
             code = input(">>> ")
@@ -139,7 +160,6 @@ if len(sys.argv) == 1:
         tokens: deque[str] = deque(shlex.split(code, posix=False))
         run(tokens, variables)
 
-tokens: deque[str] = deque(shlex.split(code, posix=False))
 
-tokens: deque[str] = deque(shlex.split(code, posix=False))
-run(tokens, variables)
+if __name__ == "__main__":
+    main()

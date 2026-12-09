@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Easy Lang IDE</title>
+
+    <link rel="stylesheet" href="https://pyscript.net/releases/2026.3.1/core.css">
+    <script type="module" src="https://pyscript.net/releases/2026.3.1/core.js"></script>
+
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            margin: 0 auto;
+            max-width: 900px;
+            padding: 2rem 1rem;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        button {
+            cursor: pointer;
+            padding: 0.5rem 0.8rem;
+        }
+
+        #editor {
+            box-sizing: border-box;
+            font: 1rem/1.5 ui-monospace, monospace;
+            min-height: 55vh;
+            padding: 1rem;
+            resize: vertical;
+            width: 100%;
+        }
+
+        #output {
+            border: 1px solid #888;
+            min-height: 5rem;
+            overflow-wrap: anywhere;
+            padding: 1rem;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>Easy Lang IDE</h1>
+        <p>Write Easy code or open a local <code>.easy</code> file, then run it.</p>
+
+        <div class="toolbar">
+            <button id="open-file" type="button">Open .easy file</button>
+            <input id="file-picker" type="file" accept=".easy,text/plain" hidden>
+            <button id="save-file" type="button">Save .easy file</button>
+            <button id="run" type="button">Run</button>
+        </div>
+
+        <label for="editor">Easy code</label>
+        <textarea id="editor" spellcheck="false" autocomplete="off">show "Hello, Easy!" ;</textarea>
+
+        <h2>Output</h2>
+        <pre id="output" aria-live="polite"></pre>
+    </main>
+
+    <script type="py"
+        config='{"files":{"https://raw.githubusercontent.com/George-LJH/random-educational-tools/refs/heads/main/lang.py":"./lang.py"}}'>
+from js import document, window
+from pyscript import when
+from lang import run_source
+
+
+def read_input():
+    value = window.prompt("Easy input")
+    return "" if value is None else str(value)
+
+
+@when("click", "#run")
+def run_code(event):
+    output = document.querySelector("#output")
+    try:
+        output.textContent = run_source(
+            document.querySelector("#editor").value,
+            input_fn=read_input,
+        )
+    except Exception as error:
+        output.textContent = f"Error: {error}"
+    </script>
+
+    <script>
+        const editor = document.querySelector("#editor");
+        const filePicker = document.querySelector("#file-picker");
+        let currentFilename = "program.easy";
+
+        document.querySelector("#open-file").addEventListener("click", () => {
+            filePicker.click();
+        });
+
+        filePicker.addEventListener("change", async () => {
+            const file = filePicker.files[0];
+            if (!file) return;
+
+            try {
+                editor.value = await file.text();
+                currentFilename = file.name;
+                document.title = `${file.name} - Easy Lang IDE`;
+            } catch (error) {
+                window.alert(`Could not open file: ${error.message}`);
+            } finally {
+                filePicker.value = "";
+            }
+        });
+
+        document.querySelector("#save-file").addEventListener("click", () => {
+            const blob = new Blob([editor.value], { type: "text/plain;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = currentFilename;
+            link.click();
+            URL.revokeObjectURL(url);
+        });
+    </script>
+</body>
+
+</html>
