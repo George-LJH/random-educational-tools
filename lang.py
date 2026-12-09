@@ -69,7 +69,7 @@ def evaluate(tokens, variables):
         return str(evaluate(tokens, variables))
     elif token == "exit":
         exit()
-    elif token == "randInt":
+    elif token == "randint":
         return random.randint(evaluate(tokens, variables), evaluate(tokens, variables))
     else:
         if token in variables:

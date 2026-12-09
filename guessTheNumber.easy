@@ -1,5 +1,5 @@
 clear ; 
-let answer randInt 0 100 ; 
+let answer randint 0 100 ; 
 let min 0 ; 
 let max 100 ; 
 let guess -1 ;

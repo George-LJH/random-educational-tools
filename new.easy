@@ -1,2 +1,2 @@
-let count randInt 0 100 ;
+let count randint 0 100 ;
 show count ; 
