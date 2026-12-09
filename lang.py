@@ -1,35 +1,18 @@
+import readline
+from typing import Any
 from collections import deque
 import shlex
+from pathlib import Path
+import sys
+import random
+if len(sys.argv) > 2:
+    raise SystemExit("Usage: python lang.py <file.easy> or python lang.py")
+if len(sys.argv) == 2:
+    code = Path(sys.argv[1]).read_text(encoding="utf-8")
 
 
-code = '''
-show "Select a operation: add, subtract, multiply, divide" ;
-let operation input ;
-show "Enter first number" ;
-let num1 input ;
-show "Enter second number" ;
-let num2 input ; 
-( eq operation "add" ) {
-show add number num1 number num2 ; 
-let operation "none" ;
-} { }
-( eq operation "subtract" ) {
-show subtract number num1 number num2 ;
-let operation "none" ;
-} { }
-( eq operation "multiply" ) {
-show multiply number num1 number num2 ;
-let operation "none" ;
-} { }
-( eq operation "divide" ) {
-show divide number num1 number num2 ;
-let operation "none" ;
-} { }
-( eq operation "none" ) {
-show "Invalid Operation" ;
-} { }
-'''
-variables = {}
+
+variables: dict[Any, Any] = {}
 def evaluate(tokens, variables):
     token = tokens.popleft()
     if token == "let":
@@ -74,51 +57,89 @@ def evaluate(tokens, variables):
         if not tokens or tokens.popleft() != ")":
             raise ValueError("Expected ')'")
         return condition
-    elif token == "{":
-        while tokens and tokens[0] != "}":
-            if token[0] == ";":
-                tokens.popleft()
-            else:
-                evaluate(tokens, variables)
-        if not tokens:
-            tokens.popleft()
+    elif token == "clear":
+        print("\033[H\033[2J", end="")
+        return None
+
 
         
     elif token == "number":
         return int(evaluate(tokens, variables))
     elif token == "string":
         return str(evaluate(tokens, variables))
+    elif token == "exit":
+        exit()
+    elif token == "randInt":
+        return random.randint(evaluate(tokens, variables), evaluate(tokens, variables))
     else:
         if token in variables:
             return variables[token]
         if token.startswith('"') and token.endswith('"'):
             return token[1:-1]
         return int(token)
+def readGroup(tokens, opening, closing):
+    if not tokens or tokens.popleft() != opening:
+        raise ValueError(f"Expected '{opening}'")
+
+    group = deque()
+    depth = 1
+
+    while tokens:
+        token = tokens.popleft()
+
+        if token == opening:
+            depth += 1
+        elif token == closing:
+            depth -= 1
+            if depth == 0:
+                return group
+
+        group.append(token)
+
+    raise ValueError(f"Expected '{closing}'")
+def run(tokens, variables):
+    while tokens:
+        if tokens[0] == ";":
+            tokens.popleft()
+
+        elif tokens[0] == "while":
+            tokens.popleft()
+            condition_tokens = readGroup(tokens, "(", ")")
+            body = readBlock(tokens)
+
+            while True:
+                condition = deque(["("])
+                condition.extend(condition_tokens)
+                condition.append(")")
+
+                if not evaluate(condition, variables):
+                    break
+
+                run(deque(body), variables)
+
+        elif tokens[0] == "(":
+            condition = evaluate(tokens, variables)
+            true_block = readBlock(tokens)
+            false_block = readBlock(tokens)
+            run(true_block if condition else false_block, variables)
+
+        else:
+            evaluate(tokens, variables)
+
 def readBlock(tokens):
-    if not tokens or tokens.popleft() != "{":
-        raise ValueError("Expected '{'")
-    block = deque()
-    while tokens and tokens [0] != "}":
-        block.append(tokens.popleft())
-    if not tokens:
-        raise ValueError("Expected '}'")
-    tokens.popleft()
-    return block
+    return readGroup(tokens, "{", "}")
+if len(sys.argv) == 1:
+    while True:
+        try:
+            code = input(">>> ")
+        except EOFError:
+            break
+        if not code.strip():
+            continue
+        tokens: deque[str] = deque(shlex.split(code, posix=False))
+        run(tokens, variables)
 
 tokens: deque[str] = deque(shlex.split(code, posix=False))
 
-while tokens:
-    if tokens[0] == ";":
-        tokens.popleft()
-    elif tokens[0] == "(":
-        condition = evaluate(tokens, variables)
-        trueBlock = readBlock(tokens)
-        falseBlock = readBlock(tokens)
-        block = trueBlock if condition else falseBlock
-        while block:
-            if block[0] == ";":
-                block.popleft()
-            else:
-                evaluate(block, variables)
-    else:
-        evaluate(tokens, variables)
+tokens: deque[str] = deque(shlex.split(code, posix=False))
+run(tokens, variables)

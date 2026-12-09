@@ -1,0 +1,27 @@
+clear ; 
+show "Select a operation: add, subtract, multiply, divide" ;
+let operation input ;
+( eq operation "" ) { show "Invalid Input" ; } { }
+show "Enter first number" ;
+let num1 input ;
+( eq num1 "" ) { show "Invalid Input" ; } { }
+show "Enter second number" ;
+let num2 input ; 
+( eq num2 "" ) { show "Invalid Input" ; } { }
+show "Result:"
+( eq operation "add" ) {
+show add number num1 number num2 ; 
+let operation "none" ;
+} { }
+( eq operation "subtract" ) {
+show subtract number num1 number num2 ;
+let operation "none" ;
+} { }
+( eq operation "multiply" ) {
+show multiply number num1 number num2 ;
+let operation "none" ;
+} { }
+( eq operation "divide" ) {
+show divide number num1 number num2 ;
+let operation "none" ;
+} { }
