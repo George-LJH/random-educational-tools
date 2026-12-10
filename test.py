@@ -27,13 +27,13 @@ def evaluate(tokens, index):
     token = tokens[index]
     if token == "show":
         if tokens[index+1] in variables:
-            print(variables[tokens[index+1]])
+            return variables[tokens[index+1]]
         else:
             try:
                 token = int(tokens[index+1])
             except ValueError:
                 token = tokens[index+1][1:-1]
-            print(token)
+            return token
     if token == "let":
         var_name = tokens[index+1]
         var_value = tokens[index+2]
@@ -41,6 +41,10 @@ def evaluate(tokens, index):
             variables[var_name] = int(var_value)
         else:
             variables[var_name] = var_value[1:-1]
+    if token == "add":
+        num1 = tokens[index+1]
+        num2 = tokens[index+2]
+        return int(num1) + int(num2)
     
 
 variables = {}
@@ -49,11 +53,16 @@ show "Hello World"
 show 42
 let greeting "Hello, World!"
 show greeting
+let number add 1 1
+show number
+show add 1 1
 """
 # print(tokenize(code))
 index = 0
 code = tokenize(codeInput)
 while index < len(code):
-    evaluate(code, index)
+    result = evaluate(code, index)
+    if result is not None:
+        print(result)
     index += 1
-print(variables)
+# print(variables)
