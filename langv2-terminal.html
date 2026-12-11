@@ -3,25 +3,28 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1.0">
-    <title>Easy Lang IDE</title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Easy Lang v2 Terminal</title>
     <link rel="stylesheet" href="https://pyscript.net/releases/2026.3.1/core.css">
     <script type="module" src="https://pyscript.net/releases/2026.3.1/core.js"></script>
-
     <style>
-        body {
+        :root {
+            color-scheme: dark;
             font-family: system-ui, sans-serif;
+            background: #111827;
+            color: #f9fafb;
+        }
+
+        body {
             margin: 0 auto;
-            max-width: 900px;
+            max-width: 1000px;
             padding: 2rem 1rem;
         }
 
         .toolbar {
             display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-            margin-bottom: 1rem;
+            gap: 0.6rem;
+            margin-bottom: 0.75rem;
         }
 
         button {
@@ -32,23 +35,24 @@
         #editor {
             box-sizing: border-box;
             font: 1rem/1.5 ui-monospace, monospace;
-            min-height: 55vh;
+            min-height: 45vh;
             padding: 1rem;
             resize: vertical;
             width: 100%;
         }
 
         #terminal {
-            background: #111827;
+            background: #030712;
             border: 1px solid #374151;
             border-radius: 0.4rem;
-            color: #f9fafb;
-            min-height: 5rem;
+            min-height: 8rem;
             padding: 1rem;
         }
 
         #terminal-output {
             margin: 0;
+            max-height: 35vh;
+            overflow: auto;
             overflow-wrap: anywhere;
             white-space: pre-wrap;
         }
@@ -78,21 +82,21 @@
 
 <body>
     <main>
-        <h1>Easy Lang IDE</h1>
-        <p>Write Easy code or open a local <code>.easy</code> file, then run it.</p>
+        <h1>Easy Lang v2 Terminal</h1>
+        <p>Write a program and run it. Use <code>input</code> to pause for terminal input. Ctrl+Enter also runs the program.</p>
 
         <div class="toolbar">
-            <button id="open-file" type="button">Open .easy file</button>
-            <input id="file-picker" type="file" accept=".easy,text/plain" hidden>
-            <button id="save-file" type="button">Save .easy file</button>
             <button id="run" type="button">Run</button>
+            <button id="clear" type="button">Clear terminal</button>
         </div>
 
-        <label for="editor">Easy code</label>
-        <textarea id="editor" spellcheck="false" autocomplete="off">show "Hello, Easy!" ;</textarea>
+        <label for="editor">Program</label>
+        <textarea id="editor" spellcheck="false" autocomplete="off">show "What is your name?"
+let name input
+show add "Hello, " name</textarea>
 
         <h2>Terminal</h2>
-        <section id="terminal" aria-label="Easy program terminal">
+        <section id="terminal" aria-label="Easy Lang terminal">
             <pre id="terminal-output" aria-live="polite"></pre>
             <form id="terminal-form" hidden>
                 <label for="terminal-input">&gt;</label>
@@ -102,11 +106,10 @@
         </section>
     </main>
 
-    <script type="py"
-        config='{"files":{"lang.py":"./lang.py"}}'>
-from js import document, window
+    <script type="py" config='{"files":{"langv2_pyscript.py":"./langv2_pyscript.py"}}'>
+from js import document
 from pyscript import when
-from lang import run_source
+from langv2_pyscript import run_source
 
 pending_input = None
 
@@ -118,7 +121,8 @@ async def read_input():
     pending_input = asyncio.get_running_loop().create_future()
     form = document.querySelector("#terminal-form")
     form.hidden = False
-    document.querySelector("#terminal-input").focus()
+    field = document.querySelector("#terminal-input")
+    field.focus()
     try:
         return await pending_input
     finally:
@@ -128,9 +132,8 @@ async def read_input():
 
 def write_output(text):
     terminal = document.querySelector("#terminal-output")
-    clear_code = "\x1b[H\x1b[2J"
-    if clear_code in text:
-        terminal.textContent = text.split(clear_code)[-1]
+    if "\x1b[2J\x1b[H" in text:
+        terminal.textContent = ""
     else:
         terminal.textContent += text
     terminal.scrollTop = terminal.scrollHeight
@@ -139,7 +142,7 @@ def write_output(text):
 @when("submit", "#terminal-form")
 def submit_input(event):
     event.preventDefault()
-    if pending_input is None:
+    if pending_input is None or pending_input.done():
         return
 
     field = document.querySelector("#terminal-input")
@@ -149,6 +152,11 @@ def submit_input(event):
     pending_input.set_result(value)
 
 
+@when("click", "#clear")
+def clear_terminal(event):
+    document.querySelector("#terminal-output").textContent = ""
+
+
 @when("click", "#run")
 async def run_code(event):
     button = document.querySelector("#run")
@@ -156,48 +164,22 @@ async def run_code(event):
     document.querySelector("#terminal-output").textContent = ""
     try:
         await run_source(
-            document.querySelector("#editor").value,
+            str(document.querySelector("#editor").value),
             input_fn=read_input,
             output_fn=write_output,
         )
     except Exception as error:
-        write_output(f"\nError: {error}")
+        write_output(f"\nError: {error}\n")
     finally:
         button.disabled = False
     </script>
 
     <script>
-        const editor = document.querySelector("#editor");
-        const filePicker = document.querySelector("#file-picker");
-        let currentFilename = "program.easy";
-
-        document.querySelector("#open-file").addEventListener("click", () => {
-            filePicker.click();
-        });
-
-        filePicker.addEventListener("change", async () => {
-            const file = filePicker.files[0];
-            if (!file) return;
-
-            try {
-                editor.value = await file.text();
-                currentFilename = file.name;
-                document.title = `${file.name} - Easy Lang IDE`;
-            } catch (error) {
-                window.alert(`Could not open file: ${error.message}`);
-            } finally {
-                filePicker.value = "";
+        document.querySelector("#editor").addEventListener("keydown", (event) => {
+            if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+                event.preventDefault();
+                document.querySelector("#run").click();
             }
-        });
-
-        document.querySelector("#save-file").addEventListener("click", () => {
-            const blob = new Blob([editor.value], { type: "text/plain;charset=utf-8" });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = currentFilename;
-            link.click();
-            URL.revokeObjectURL(url);
         });
     </script>
 </body>

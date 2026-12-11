@@ -1,29 +1,67 @@
+import sys
 from typing import Any
 import re
 import os
-import random 
+import random
 
-# 1. Define your delimiters in plain, readable lists
 WORD_DELIMS: list[str] = [
-    "and", "or", "not", "if", "else", "while", "show", "let",
+    "and", "or", "not", "if", "while", "show", "let",
     "add", "subtract", "multiply", "divide",
     "eq", "gt", "lt", "gte", "lte", "ne",
-    "randint", "end", "true", "false", "input",
+    "randint", "randfloat", "true", "false", "input",
     "clear", "exit", "while", "endIf", "endWhile",
-    "str", "int", "abs", "mod", "uppercase", "lowercase", "len", "neg", "isEven", "isOdd", "getChar", "substring", "isDigit", "isString", "randfloat"
+    "str", "int", "abs", "mod", "uppercase", "lowercase", "len", "neg", "isEven", "isOdd",
+    "getChar", "substring", "isDigit", "isString", "randfloat"
 ]
+KEYWORD_USAGE = {
+    "and": "AND operator - Usage: and <expression1> <expression2>",
+    "or": "OR operator - Usage: or <expression1> <expression2>",
+    "not": "NOT operator - Usage: not <expression>",
+    "if": "If statement - Usage: if <condition> ... endIf",
+    "while": "While loop - Usage: while <condition> ... endWhile",
+    "show": "Show text on screen - Usage: show <expression>",
+    "let": "Assign Variable - Usage: let <variable> <expression>",
+    "add": "Addition - Usage: add <expression1> <expression2>",
+    "subtract": "Subtraction - Usage: subtract <expression1> <expression2>",
+    "multiply": "Multiplication - Usage: multiply <expression1> <expression2>",
+    "divide": "Division - Usage: divide <expression1> <expression2>",
+    "eq": "Equality check - Usage: eq <expression1> <expression2>",
+    "gt": "Greater than check - Usage: gt <expression1> <expression2>",
+    "lt": "Less than check - Usage: lt <expression1> <expression2>",
+    "gte": "Greater than or equal check - Usage: gte <expression1> <expression2>",
+    "lte": "Less than or equal check - Usage: lte <expression1> <expression2>",
+    "ne": "Not equal check - Usage: ne <expression1> <expression2>",
+    "randint": "Random integer generation - Usage: randint <min> <max>",
+    "randfloat": "Random float generation - Usage: randfloat <min> <max>",
+    "true": "Boolean true value",
+    "false": "Boolean false value",
+    "input": "Get user input - Usage: input",
+    "clear": "Clear the console - Usage: clear",
+    "exit": "Exit the program - Usage: exit",
+    "str": "Convert to string - Usage: str <expression>",
+    "int": "Convert to integer - Usage: int <expression>",
+    "abs": "Absolute value - Usage: abs <expression>",
+    "mod": "Modulo operation - Usage: mod <expression1> <expression2>",
+    "uppercase": "Convert string to uppercase - Usage: uppercase <expression>",
+    "lowercase": "Convert string to lowercase - Usage: lowercase <expression>",
+    "len": "Get length of string - Usage: len <expression>",
+    "neg": "Negate a number - Usage: neg <expression>",
+    "isEven": "Check if number is even - Usage: isEven <expression>",
+    "isOdd": "Check if number is odd - Usage: isOdd <expression>",
+    "getChar": "Get character at index - Usage: getChar <string> <index>",
+    "substring": "Get substring - Usage: substring <string> <start> <end>",
+    "isDigit": "Check if string is a digit - Usage: isDigit <string>",
+    "isString": "Check if value is a string - Usage: isString <value>"
+}
 SYMBOL_DELIMS: list[Any] = []
-KEEP_WHITESPACE = False  # Set to True if you want spaces/newlines kept
+KEEP_WHITESPACE = False
 
-# 2. Build the regex parts safely
 sorted_symbols = sorted(SYMBOL_DELIMS, key=len, reverse=True)
 
-# Matches "..." or '...' including escaped quotes like \" or \'
 string_part = r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\''
 word_part = "|".join(rf"\b{re.escape(w)}\b" for w in WORD_DELIMS)
 symbol_part = "|".join(re.escape(s) for s in sorted_symbols)
 
-# Order matters: string_part MUST come first!
 parts = [p for p in (string_part, word_part, symbol_part, r"\s") if p]
 PATTERN = re.compile(f"({'|'.join(parts)})")
 
@@ -43,11 +81,18 @@ def evaluate(tokens, cursor):
     if token == "show":
         return evaluate(tokens, cursor)
     elif token == "let":
-        var_name = tokens[cursor[0]]
+        try:
+            varName = tokens[cursor[0]]
+            validateVariableName(varName)
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            sys.exit(1)
+
+        varName = tokens[cursor[0]]
         cursor[0] += 1
-        var_value = evaluate(tokens, cursor)
-        variables[var_name] = var_value
-        return var_value
+        varValue = evaluate(tokens, cursor)
+        variables[varName] = varValue
+        return varValue
     elif token == "add":
         num1 = evaluate(tokens, cursor)
         num2 = evaluate(tokens, cursor)
@@ -123,6 +168,40 @@ def evaluate(tokens, cursor):
     elif token == "int":
         string = evaluate(tokens, cursor)
         return int(string)
+    elif token == "abs":
+        num = evaluate(tokens, cursor)
+        return abs(num)
+    elif token == "mod":
+        num1 = evaluate(tokens, cursor)
+        num2 = evaluate(tokens, cursor)
+        return num1 % num2
+    elif token == "uppercase":
+        string = evaluate(tokens, cursor)
+        return str(string).upper()
+    elif token == "lowercase":
+        string = evaluate(tokens, cursor)
+        return str(string).lower()
+    elif token == "len":
+        value = evaluate(tokens, cursor)
+        return len(str(value))
+    elif token == "neg":
+        num = evaluate(tokens, cursor)
+        return -num
+    elif token == "isEven":
+        num = evaluate(tokens, cursor)
+        return num % 2 == 0
+    elif token == "isOdd":
+        num = evaluate(tokens, cursor)
+        return num % 2 != 0
+    elif token == "getChar":
+        string = evaluate(tokens, cursor)
+        index = evaluate(tokens, cursor)
+        return str(string)[int(index)]
+    elif token == "substring":
+        string = evaluate(tokens, cursor)
+        start = evaluate(tokens, cursor)
+        end = evaluate(tokens, cursor)
+        return str(string)[int(start):int(end)]
     elif token == "isDigit":
         string = evaluate(tokens, cursor)
         return str(string).isdigit()
@@ -141,7 +220,10 @@ def evaluate(tokens, cursor):
                 return int(token)
             except ValueError:
                 raise ValueError(f"Unknown value: {token}")
-    
+def validateVariableName(varName):
+    global WORD_DELIMS, KEYWORD_USAGE
+    if varName in WORD_DELIMS:
+        raise ValueError(f"Invalid variable name: {varName}\nReserved for keyword {varName} USAGE\n* {KEYWORD_USAGE.get(varName, 'No usage available')}") 
     
     
 
@@ -162,8 +244,14 @@ while not eq guess answer
     endIf
 endWhile
 """
-code = tokenize(codeInput)
+codeInput = """
 
+let randint 1 100
+let chars "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%"
+
+
+"""
+code = tokenize(codeInput)
 
 
 
