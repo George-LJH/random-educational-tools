@@ -12,7 +12,6 @@ WORD_DELIMS: list[str] = [
     "clear", "exit", "while", "endIf", "endWhile",
     "str", "int", "abs", "mod", "uppercase", "lowercase", "len", "neg", "isEven", "isOdd", "getChar", "substring", "isDigit", "isString", "randfloat"
 ]
-SYMBOL_DELIMS: list[str] = ["==", "!=", "<=", ">=", "->", ",", "!", ":", "+", "=", "."]
 SYMBOL_DELIMS: list[Any] = []
 KEEP_WHITESPACE = False  # Set to True if you want spaces/newlines kept
 
