@@ -10,7 +10,7 @@ WORD_DELIMS: list[str] = [
     "eq", "gt", "lt", "gte", "lte", "ne",
     "randint", "end", "true", "false", "input",
     "clear", "exit", "while", "endIf", "endWhile",
-    "str", "int"
+    "str", "int", "abs", "mod", "uppercase", "lowercase", "len", "neg", "isEven", "isOdd", "getChar", "substring", "isDigit", "isString", "randfloat"
 ]
 SYMBOL_DELIMS: list[str] = ["==", "!=", "<=", ">=", "->", ",", "!", ":", "+", "=", "."]
 SYMBOL_DELIMS: list[Any] = []
@@ -124,6 +124,16 @@ def evaluate(tokens, cursor):
     elif token == "int":
         string = evaluate(tokens, cursor)
         return int(string)
+    elif token == "isDigit":
+        string = evaluate(tokens, cursor)
+        return str(string).isdigit()
+    elif token == "isString":
+        string = evaluate(tokens, cursor)
+        return isinstance(string, str)
+    elif token == "randfloat":
+        num1 = evaluate(tokens, cursor)
+        num2 = evaluate(tokens, cursor)
+        return random.uniform(float(num1), float(num2))
     else:
         try:
             return variables[token]

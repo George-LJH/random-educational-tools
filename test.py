@@ -10,7 +10,7 @@ WORD_DELIMS: list[str] = [
     "eq", "gt", "lt", "gte", "lte", "ne",
     "randint", "end", "true", "false", "input",
     "clear", "exit", "while", "endIf", "endWhile",
-    "str", "int"
+    "str", "int", "abs", "mod", "uppercase", "lowercase"
 ]
 SYMBOL_DELIMS: list[str] = ["==", "!=", "<=", ">=", "->", ",", "!", ":", "+", "=", "."]
 SYMBOL_DELIMS: list[Any] = []
@@ -124,6 +124,41 @@ def evaluate(tokens, cursor):
     elif token == "int":
         string = evaluate(tokens, cursor)
         return int(string)
+    elif token == "abs":
+        num = evaluate(tokens, cursor)
+        return abs(num)
+    elif token == "mod":
+        num1 = evaluate(tokens, cursor)
+        num2 = evaluate(tokens, cursor)
+        return num1 % num2
+    elif token == "uppercase":
+        string = evaluate(tokens, cursor)
+        return str(string).upper()
+    elif token == "lowercase":
+        string = evaluate(tokens, cursor)
+        return str(string).lower()
+    elif token == "len":
+        value = evaluate(tokens, cursor)
+        return len(str(value))
+    elif token == "neg":
+        num = evaluate(tokens, cursor)
+        return -num
+    elif token == "isEven":
+        num = evaluate(tokens, cursor)
+        return num % 2 == 0
+    elif token == "isOdd":
+        num = evaluate(tokens, cursor)
+        return num % 2 != 0
+    elif token == "getChar":
+        string = evaluate(tokens, cursor)
+        index = evaluate(tokens, cursor)
+        return str(string)[int(index)]
+    elif token == "substring":
+        string = evaluate(tokens, cursor)
+        start = evaluate(tokens, cursor)
+        end = evaluate(tokens, cursor)
+        return str(string)[int(start):int(end)]
+        
     else:
         try:
             return variables[token]
