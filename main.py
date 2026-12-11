@@ -98,7 +98,7 @@ def DnaToProteins(DNA, template, offset=0):
 def processInput(inputStr):
     return re.sub(r'[^ATCG]', '', inputStr.upper())
 
-data = DnaToProteins(processInput("TAC-CCG-AAA AAA ACT"), True, offset=0)
+data = DnaToProteins(processInput("UAG GUG AAA CUU GCA UAU"), True, offset=0)
 print(" ".join(data[1]))
 print(" ".join(data[2]))
 
