@@ -3,7 +3,10 @@ from typing import Any
 import re
 import os
 import random
-
+import readline
+from pathlib import Path
+import time
+    
 WORD_DELIMS: list[str] = [
     "and", "or", "not", "if", "while", "show", "let",
     "add", "subtract", "multiply", "divide",
@@ -11,7 +14,7 @@ WORD_DELIMS: list[str] = [
     "randint", "randfloat", "true", "false", "input",
     "clear", "exit", "while", "endIf", "endWhile",
     "str", "int", "abs", "mod", "uppercase", "lowercase", "len", "neg", "isEven", "isOdd",
-    "getChar", "substring", "isDigit", "isString", "randfloat"
+    "getChar", "substring", "isDigit", "isString", "randfloat", "wait"
 ]
 KEYWORD_USAGE = {
     "and": "AND operator - Usage: and <expression1> <expression2>",
@@ -51,6 +54,7 @@ KEYWORD_USAGE = {
     "getChar": "Get character at index - Usage: getChar <string> <index>",
     "substring": "Get substring - Usage: substring <string> <start> <end>",
     "isDigit": "Check if string is a digit - Usage: isDigit <string>",
+    "wait": "Wait for a specified number of seconds - Usage: wait <seconds>",
     "isString": "Check if value is a string - Usage: isString <value>"
 }
 SYMBOL_DELIMS: list[Any] = []
@@ -73,6 +77,37 @@ def tokenize(text):
     if not KEEP_WHITESPACE:
         tokens = [t for t in tokens if t in ("\n", "\r\n") or not t.isspace()]
     return tokens
+
+
+def splitCommands(source):
+    commands = []
+    current = []
+    for token in tokenize(source):
+        if token in ("\n", "\r\n"):
+            if current:
+                commands.append(current)
+                current = []
+        else:
+            current.append(token)
+    if current:
+        commands.append(current)
+    return commands
+
+
+def hasOpenBlock(commands):
+    blockEnds = {"if": "endIf", "while": "endWhile"}
+    stack = []
+    for command in commands:
+        head = command[0]
+        if head in blockEnds:
+            stack.append(blockEnds[head])
+        elif head in ("endIf", "endWhile"):
+            if not stack or head != stack[-1]:
+                raise ValueError(f"Unexpected {head}")
+            stack.pop()
+    return bool(stack)
+
+
 def evaluate(tokens, cursor):
     if cursor[0] >= len(tokens):
         raise ValueError("Unexpected end of expression")
@@ -212,6 +247,10 @@ def evaluate(tokens, cursor):
         num1 = evaluate(tokens, cursor)
         num2 = evaluate(tokens, cursor)
         return random.uniform(float(num1), float(num2))
+    elif token == "wait":
+        seconds = evaluate(tokens, cursor)
+        time.sleep(float(seconds))
+        return None
     else:
         try:
             return variables[token]
@@ -224,50 +263,46 @@ def validateVariableName(varName):
     global WORD_DELIMS, KEYWORD_USAGE
     if varName in WORD_DELIMS:
         raise ValueError(f"Invalid variable name: {varName}\nReserved for keyword {varName} USAGE\n* {KEYWORD_USAGE.get(varName, 'No usage available')}") 
-    
-    
 
 variables: dict[Any, Any] = {}
-codeInput = """
-let answer randint 1 100
-let min 0
-let max 100
-let guess -1
-while not eq guess answer
-    show add add add "Input a number from " str min " to " str max
-    let guess int input
-    if gt guess answer
-        let max guess
-    endIf
-    if lt guess answer
-        let min guess
-    endIf
-endWhile
-"""
-codeInput = """
 
-let randint 1 100
-let chars "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%"
+def REPL():
+    print("Welcome to the REPL. Type 'exit' to exit.")
+    buffer = []
+    while True:
+        try:
+            user_input = input("... " if buffer else "> ")
+            if not buffer and user_input.strip().lower() == "exit":
+                break
+            buffer.append(user_input)
+            commands = splitCommands("\n".join(buffer))
+            if hasOpenBlock(commands):
+                continue
+            if len(commands) == 1 and commands[0][0] not in ("if", "while"):
+                result = evaluate(commands[0], [0])
+                if result is not None:
+                    print(result)
+            else:
+                runCommands(commands)
+            buffer.clear()
+        except Exception as error:
+            print(f"Error: {error}")
+            buffer.clear()
+
+if len(sys.argv) == 1:
+    codeInput = ""
+elif len(sys.argv) != 2:
+    print("Usage: python langv2.py <file.easy>")
+    sys.exit(2)
+elif sys.argv[1] == "--help":
+    for i in KEYWORD_USAGE:
+        print(f"{i}: {KEYWORD_USAGE[i]}")
+    sys.exit(0)
+else:
+    codeInput = Path(sys.argv[1]).read_text("utf-8")
 
 
-"""
-code = tokenize(codeInput)
-
-
-
-commands = []
-current = []
-
-
-for token in code:
-    if token in ("\n", "\r\n"):
-        if current:
-            commands.append(current)
-            current = []
-    else:
-        current.append(token)
-if current:
-    commands.append(current)
+commands = splitCommands(codeInput)
 
 
 def findBlockEnd(commands, startIndex):
@@ -317,4 +352,7 @@ def runCommands(commands, startIndex=0, stopIndex=None):
             index += 1
 
 
-runCommands(commands)
+if len(sys.argv) == 1:
+    REPL()
+else:
+    runCommands(commands)

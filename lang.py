@@ -159,6 +159,15 @@ async def run_source(source, input_fn=input, output_fn=None):
 
 
 async def main():
+    if len(sys.argv) == 1:
+        import runpy
+
+        runpy.run_path(
+            str(Path(__file__).with_name("langv2_repl.py")),
+            run_name="__main__",
+        )
+        return
+
     if len(sys.argv) > 2:
         raise SystemExit("Usage: python lang.py <file.easy> or python lang.py")
 

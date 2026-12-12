@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Easy Lang v2 Terminal</title>
+    <meta name="agent:instructions" content="Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown."><meta name="agent:endpoint" content="https://s125371.xyz.ci/.well-known/search?q={query}"><meta name="agent:method" content="GET"><meta name="agent:documentation" content="https://developers.cloudflare.com/ai-search/how-to/search-for-agents/"><link rel="stylesheet" href="https://pyscript.net/releases/2026.3.1/core.css">
+    <script type="module" src="https://pyscript.net/releases/2026.3.1/core.js"></script>
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: system-ui, sans-serif;
+            background: #111827;
+            color: #f9fafb;
+        }
+
+        body {
+            margin: 0 auto;
+            max-width: 1000px;
+            padding: 2rem 1rem;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 0.6rem;
+            margin-bottom: 0.75rem;
+        }
+
+        button {
+            cursor: pointer;
+            padding: 0.5rem 0.8rem;
+        }
+
+        #editor {
+            box-sizing: border-box;
+            font: 1rem/1.5 ui-monospace, monospace;
+            min-height: 45vh;
+            padding: 1rem;
+            resize: vertical;
+            width: 100%;
+        }
+
+        #syntax-reference {
+            margin-top: 1rem;
+        }
+
+        #syntax-reference dl {
+            display: grid;
+            gap: 0.5rem 1rem;
+            grid-template-columns: max-content 1fr;
+        }
+
+        #syntax-reference dt {
+            font-family: ui-monospace, monospace;
+        }
+
+        #syntax-reference dd {
+            margin: 0;
+        }
+
+        #terminal {
+            background: #030712;
+            border: 1px solid #374151;
+            border-radius: 0.4rem;
+            min-height: 8rem;
+            padding: 1rem;
+        }
+
+        #terminal-output {
+            margin: 0;
+            max-height: 35vh;
+            overflow: auto;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        #terminal-form {
+            align-items: center;
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+
+        #terminal-form[hidden] {
+            display: none;
+        }
+
+        #terminal-input {
+            background: transparent;
+            border: 0;
+            color: inherit;
+            flex: 1;
+            font: inherit;
+            min-width: 0;
+            outline: none;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>Easy Lang v2 Terminal</h1>
+        <p>Write a program and run it. Use <code>input</code> to pause for terminal input. Ctrl+Enter also runs the program.</p>
+
+        <div class="toolbar">
+            <button id="run" type="button">Run</button>
+            <button id="clear" type="button">Clear terminal</button>
+        </div>
+
+        <label for="editor">Program</label>
+        <textarea id="editor" spellcheck="false" autocomplete="off">show "What is your name?"
+let name input
+show add "Hello, " name</textarea>
+
+        <details id="syntax-reference">
+            <summary>Easy Lang v2 syntax reference</summary>
+            <dl>
+                <dt><code>and</code></dt>
+                <dd>AND operator — <code>and &lt;expression1&gt; &lt;expression2&gt;</code></dd>
+                <dt><code>or</code></dt>
+                <dd>OR operator — <code>or &lt;expression1&gt; &lt;expression2&gt;</code></dd>
+                <dt><code>not</code></dt>
+                <dd>NOT operator — <code>not &lt;expression&gt;</code></dd>
+                <dt><code>if</code></dt>
+                <dd>If statement — <code>if &lt;condition&gt; ... endIf</code></dd>
+                <dt><code>while</code></dt>
+                <dd>While loop — <code>while &lt;condition&gt; ... endWhile</code></dd>
+                <dt><code>show</code></dt>
+                <dd>Show text on screen — <code>show &lt;expression&gt;</code></dd>
+                <dt><code>let</code></dt>
+                <dd>Assign variable — <code>let &lt;variable&gt; &lt;expression&gt;</code></dd>
+                <dt><code>add</code></dt>
+                <dd>Addition — <code>add &lt;expression1&gt; &lt;expression2&gt;</code></dd>
+                <dt><code>subtract</code></dt>
+                <dd>Subtraction — <code>subtract &lt;expression1&gt; &lt;expression2&gt;</code></dd>
+                <dt><code>multiply</code></dt>
+                <dd>Multiplication — <code>multiply &lt;expression1&gt; &lt;expression2&gt;</code></dd>
+                <dt><code>divide</code></dt>
+                <dd>Division — <code>divide &lt;expression1&gt; &lt;expression2&gt;</code></dd>
+                <dt><code>eq</code></dt>
+                <dd>Equality check — <code>eq &lt;expression1&gt; &lt;expression2&gt;</code></dd>
+                <dt><code>gt</code></dt>
+                <dd>Greater than check — <code>gt &lt;expression1&gt; &lt;expression2&gt;</code></dd>
+                <dt><code>lt</code></dt>
+                <dd>Less than check — <code>lt &lt;expression1&gt; &lt;expression2&gt;</code></dd>
+                <dt><code>gte</code></dt>
+                <dd>Greater than or equal check — <code>gte &lt;expression1&gt; &lt;expression2&gt;</code></dd>
+                <dt><code>lte</code></dt>
+                <dd>Less than or equal check — <code>lte &lt;expression1&gt; &lt;expression2&gt;</code></dd>
+                <dt><code>ne</code></dt>
+                <dd>Not equal check — <code>ne &lt;expression1&gt; &lt;expression2&gt;</code></dd>
+                <dt><code>randint</code></dt>
+                <dd>Random integer generation — <code>randint &lt;min&gt; &lt;max&gt;</code></dd>
+                <dt><code>randfloat</code></dt>
+                <dd>Random float generation — <code>randfloat &lt;min&gt; &lt;max&gt;</code></dd>
+                <dt><code>true</code></dt>
+                <dd>Boolean true value</dd>
+                <dt><code>false</code></dt>
+                <dd>Boolean false value</dd>
+                <dt><code>input</code></dt>
+                <dd>Get user input — <code>input</code></dd>
+                <dt><code>clear</code></dt>
+                <dd>Clear the console — <code>clear</code></dd>
+                <dt><code>exit</code></dt>
+                <dd>Exit the program — <code>exit</code></dd>
+                <dt><code>str</code></dt>
+                <dd>Convert to string — <code>str &lt;expression&gt;</code></dd>
+                <dt><code>int</code></dt>
+                <dd>Convert to integer — <code>int &lt;expression&gt;</code></dd>
+                <dt><code>abs</code></dt>
+                <dd>Absolute value — <code>abs &lt;expression&gt;</code></dd>
+                <dt><code>mod</code></dt>
+                <dd>Modulo operation — <code>mod &lt;expression1&gt; &lt;expression2&gt;</code></dd>
+                <dt><code>uppercase</code></dt>
+                <dd>Convert string to uppercase — <code>uppercase &lt;expression&gt;</code></dd>
+                <dt><code>lowercase</code></dt>
+                <dd>Convert string to lowercase — <code>lowercase &lt;expression&gt;</code></dd>
+                <dt><code>len</code></dt>
+                <dd>Get length of string — <code>len &lt;expression&gt;</code></dd>
+                <dt><code>neg</code></dt>
+                <dd>Negate a number — <code>neg &lt;expression&gt;</code></dd>
+                <dt><code>isEven</code></dt>
+                <dd>Check if number is even — <code>isEven &lt;expression&gt;</code></dd>
+                <dt><code>isOdd</code></dt>
+                <dd>Check if number is odd — <code>isOdd &lt;expression&gt;</code></dd>
+                <dt><code>getChar</code></dt>
+                <dd>Get character at index — <code>getChar &lt;string&gt; &lt;index&gt;</code></dd>
+                <dt><code>substring</code></dt>
+                <dd>Get substring — <code>substring &lt;string&gt; &lt;start&gt; &lt;end&gt;</code></dd>
+                <dt><code>isDigit</code></dt>
+                <dd>Check if string is a digit — <code>isDigit &lt;string&gt;</code></dd>
+                <dt><code>isString</code></dt>
+                <dd>Check if value is a string — <code>isString &lt;value&gt;</code></dd>
+            </dl>
+        </details>
+
+        <h2>Terminal</h2>
+        <section id="terminal" aria-label="Easy Lang terminal">
+            <pre id="terminal-output" aria-live="polite"></pre>
+            <form id="terminal-form" hidden>
+                <label for="terminal-input">&gt;</label>
+                <input id="terminal-input" type="text" autocomplete="off" aria-label="Terminal input">
+                <button type="submit">Enter</button>
+            </form>
+        </section>
+    </main>
+
+    <script type="py" config='{"files":{"https://raw.githubusercontent.com/George-LJH/random-educational-tools/refs/heads/main/langv2_pyscript.py":"./langv2_pyscript.py"}}'>
+from js import document
+from pyscript import when
+from langv2_pyscript import run_source
+
+pending_input = None
+
+
+async def read_input():
+    import asyncio
+
+    global pending_input
+    pending_input = asyncio.get_running_loop().create_future()
+    form = document.querySelector("#terminal-form")
+    form.hidden = False
+    field = document.querySelector("#terminal-input")
+    field.focus()
+    try:
+        return await pending_input
+    finally:
+        pending_input = None
+        form.hidden = True
+
+
+def write_output(text):
+    terminal = document.querySelector("#terminal-output")
+    if "\x1b[2J\x1b[H" in text:
+        terminal.textContent = ""
+    else:
+        terminal.textContent += text
+    terminal.scrollTop = terminal.scrollHeight
+
+
+@when("submit", "#terminal-form")
+def submit_input(event):
+    event.preventDefault()
+    if pending_input is None or pending_input.done():
+        return
+
+    field = document.querySelector("#terminal-input")
+    value = str(field.value)
+    field.value = ""
+    write_output(value + "\n")
+    pending_input.set_result(value)
+
+
+@when("click", "#clear")
+def clear_terminal(event):
+    document.querySelector("#terminal-output").textContent = ""
+
+
+@when("click", "#run")
+async def run_code(event):
+    button = document.querySelector("#run")
+    button.disabled = True
+    document.querySelector("#terminal-output").textContent = ""
+    try:
+        await run_source(
+            str(document.querySelector("#editor").value),
+            input_fn=read_input,
+            output_fn=write_output,
+        )
+    except Exception as error:
+        write_output(f"\nError: {error}\n")
+    finally:
+        button.disabled = False
+    </script>
+
+    <script>
+        document.querySelector("#editor").addEventListener("keydown", (event) => {
+            if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+                event.preventDefault();
+                document.querySelector("#run").click();
+            }
+        });
+    </script>
+</body>
+
+</html>

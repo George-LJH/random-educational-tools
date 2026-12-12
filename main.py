@@ -98,7 +98,7 @@ def DnaToProteins(DNA, template, offset=0):
 def processInput(inputStr):
     return re.sub(r'[^ATCG]', '', inputStr.upper())
 
-data = DnaToProteins(processInput("UAG GUG AAA CUU GCA UAU"), True, offset=0)
+data = DnaToProteins(processInput(input("Enter DNA sequence: ")), True if input("Use template? (y/n): ").lower() == "y" else False, offset=int(input("Enter offset (0 for none): ")))
 print(" ".join(data[1]))
 print(" ".join(data[2]))
 
