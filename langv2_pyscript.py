@@ -12,6 +12,7 @@ KEYWORDS = {
     "clear", "exit", "endIf", "endWhile",
     "str", "int", "abs", "mod", "uppercase", "lowercase", "len", "neg",
     "isEven", "isOdd", "getChar", "substring", "isDigit", "isString",
+    "wait",
 }
 STRING_PATTERN = r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\''
 TOKEN_PATTERN = re.compile(
@@ -183,6 +184,9 @@ async def evaluate(
             return str(await expression()).isdigit()
         if token == "isString":
             return isinstance(await expression(), str)
+        if token == "wait":
+            await asyncio.sleep(float(await expression()))
+            return None
         try:
             return int(token)
         except ValueError as error:
@@ -196,9 +200,11 @@ async def run_source(
     input_fn: InputFunction,
     output_fn: OutputFunction,
     max_steps: int = 10_000,
+    variables: dict[str, object] | None = None,
 ) -> None:
     commands = split_commands(source)
-    variables: dict[str, object] = {}
+    if variables is None:
+        variables = {}
     steps = 0
 
     async def run_commands(start: int = 0, stop: int | None = None) -> None:
@@ -240,3 +246,60 @@ async def run_source(
         await run_commands()
     except ProgramExit:
         return
+
+
+class ReplSession:
+    def __init__(self) -> None:
+        self.variables: dict[str, object] = {}
+        self.buffer: list[str] = []
+        self.closed = False
+
+    async def submit_line(
+        self,
+        line: str,
+        input_fn: InputFunction,
+        output_fn: OutputFunction,
+    ) -> bool:
+        if self.closed:
+            return True
+
+        self.buffer.append(line)
+        try:
+            source = "\n".join(self.buffer)
+            commands = split_commands(source)
+            block_ends = {"if": "endIf", "while": "endWhile"}
+            stack: list[str] = []
+            for command in commands:
+                head = command[0]
+                if head in block_ends:
+                    stack.append(block_ends[head])
+                elif head in ("endIf", "endWhile"):
+                    if not stack or head != stack[-1]:
+                        raise ValueError(f"Unexpected {head}")
+                    stack.pop()
+
+            if stack:
+                return False
+
+            if len(commands) == 1 and commands[0][0] not in ("if", "while"):
+                result = await evaluate(
+                    commands[0], self.variables, input_fn, output_fn
+                )
+                if result is not None:
+                    output_fn(f"{result}\n")
+            elif commands:
+                await run_source(
+                    source,
+                    input_fn,
+                    output_fn,
+                    variables=self.variables,
+                )
+        except ProgramExit:
+            self.closed = True
+            output_fn("REPL exited.\n")
+        except Exception:
+            self.buffer.clear()
+            raise
+
+        self.buffer.clear()
+        return True

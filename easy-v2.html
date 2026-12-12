@@ -75,18 +75,37 @@
             white-space: pre-wrap;
         }
 
-        #terminal-form {
+        #repl {
+            background: #030712;
+            border: 1px solid #374151;
+            border-radius: 0.4rem;
+            min-height: 8rem;
+            padding: 1rem;
+        }
+
+        #repl-output {
+            margin: 0;
+            max-height: 35vh;
+            overflow: auto;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        #terminal-form,
+        #repl-form {
             align-items: center;
             display: flex;
             gap: 0.5rem;
             margin-top: 0.75rem;
         }
 
-        #terminal-form[hidden] {
+        #terminal-form[hidden],
+        #repl-form[hidden] {
             display: none;
         }
 
-        #terminal-input {
+        #terminal-input,
+        #repl-input {
             background: transparent;
             border: 0;
             color: inherit;
@@ -104,6 +123,9 @@
         <p>Write a program and run it. Use <code>input</code> to pause for terminal input. Ctrl+Enter also runs the program.</p>
 
         <div class="toolbar">
+            <button id="open-file" type="button">Import .easy file</button>
+            <input id="file-picker" type="file" accept=".easy,text/plain" hidden>
+            <button id="save-file" type="button">Export .easy file</button>
             <button id="run" type="button">Run</button>
             <button id="clear" type="button">Clear terminal</button>
         </div>
@@ -192,6 +214,8 @@ show add "Hello, " name</textarea>
                 <dd>Check if string is a digit — <code>isDigit &lt;string&gt;</code></dd>
                 <dt><code>isString</code></dt>
                 <dd>Check if value is a string — <code>isString &lt;value&gt;</code></dd>
+                <dt><code>wait</code></dt>
+                <dd>Wait for a specified number of seconds — <code>wait &lt;seconds&gt;</code></dd>
             </dl>
         </details>
 
@@ -204,14 +228,27 @@ show add "Hello, " name</textarea>
                 <button type="submit">Enter</button>
             </form>
         </section>
+
+        <h2>REPL</h2>
+        <p>Enter commands one line at a time. Variables persist between commands; use multiple lines for <code>if</code> and <code>while</code> blocks.</p>
+        <section id="repl" aria-label="Easy Lang v2 REPL">
+            <pre id="repl-output" aria-live="polite"></pre>
+            <form id="repl-form">
+                <label for="repl-input">&gt;</label>
+                <input id="repl-input" type="text" autocomplete="off" aria-label="REPL command">
+                <button type="submit">Enter</button>
+            </form>
+        </section>
     </main>
 
     <script type="py" config='{"files":{"https://raw.githubusercontent.com/George-LJH/random-educational-tools/refs/heads/main/langv2_pyscript.py":"./langv2_pyscript.py"}}'>
+import asyncio
 from js import document
 from pyscript import when
-from langv2_pyscript import run_source
+from langv2_pyscript import ReplSession, run_source
 
 pending_input = None
+repl_session = ReplSession()
 
 
 async def read_input():
@@ -239,6 +276,16 @@ def write_output(text):
     terminal.scrollTop = terminal.scrollHeight
 
 
+def write_repl_output(text):
+    output = document.querySelector("#repl-output")
+    clear_code = "\x1b[2J\x1b[H"
+    if clear_code in text:
+        output.textContent = text.split(clear_code)[-1]
+    else:
+        output.textContent += text
+    output.scrollTop = output.scrollHeight
+
+
 @when("submit", "#terminal-form")
 def submit_input(event):
     event.preventDefault()
@@ -250,6 +297,30 @@ def submit_input(event):
     field.value = ""
     write_output(value + "\n")
     pending_input.set_result(value)
+
+
+@when("submit", "#repl-form")
+def submit_repl(event):
+    event.preventDefault()
+    field = document.querySelector("#repl-input")
+    value = str(field.value)
+    field.value = ""
+    field.disabled = True
+    prompt = "... " if repl_session.buffer else "> "
+    write_repl_output(prompt + value + "\n")
+    asyncio.create_task(run_repl_line(value))
+
+
+async def run_repl_line(value):
+    field = document.querySelector("#repl-input")
+    try:
+        await repl_session.submit_line(value, read_input, write_repl_output)
+    except Exception as error:
+        write_repl_output(f"Error: {error}\n")
+    finally:
+        field.disabled = repl_session.closed
+        if not repl_session.closed:
+            field.focus()
 
 
 @when("click", "#clear")
@@ -280,6 +351,38 @@ async def run_code(event):
                 event.preventDefault();
                 document.querySelector("#run").click();
             }
+        });
+
+        const editor = document.querySelector("#editor");
+        const filePicker = document.querySelector("#file-picker");
+        let currentFilename = "program.easy";
+
+        document.querySelector("#open-file").addEventListener("click", () => {
+            filePicker.click();
+        });
+
+        filePicker.addEventListener("change", async () => {
+            const file = filePicker.files[0];
+            if (!file) return;
+
+            try {
+                editor.value = await file.text();
+                currentFilename = file.name;
+            } catch (error) {
+                window.alert(`Could not import file: ${error.message}`);
+            } finally {
+                filePicker.value = "";
+            }
+        });
+
+        document.querySelector("#save-file").addEventListener("click", () => {
+            const blob = new Blob([editor.value], { type: "text/plain;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = currentFilename;
+            link.click();
+            URL.revokeObjectURL(url);
         });
     </script>
 </body>
