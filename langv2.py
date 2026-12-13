@@ -6,7 +6,7 @@ import random
 import readline
 from pathlib import Path
 import time
-
+import urllib.request
 
 
 WORD_DELIMS: list[str] = [
@@ -17,7 +17,9 @@ WORD_DELIMS: list[str] = [
     "clear", "exit", "while", "endIf", "endWhile",
     "str", "int", "abs", "mod", "uppercase", "lowercase", "len", "neg", "isEven", "isOdd",
     "getChar", "substring", "isDigit", "isString", "randfloat", "wait",
-    "list", "getItem", "setItem", "delItem", "appendItem", "insertItem"
+    "list", "getItem", "setItem", "delItem", "appendItem", "insertItem",
+    "dict", "getDictItem", "setDictItem", "delDictItem", "dictKeys", "dictValues", "inDict", "hasKey",
+    "httpGet", "parseJson", "convList"
 ]
 KEYWORD_USAGE = {
     "and": "AND operator - Usage: and <expression1> <expression2>",
@@ -64,7 +66,18 @@ KEYWORD_USAGE = {
     "setItem": "Set a list item - Usage: setItem <index> <list> <value>",
     "delItem": "Delete a list item - Usage: delItem <index> <list>",
     "appendItem": "Append an item to a list - Usage: appendItem <list> <value>",
-    "insertItem": "Insert an item into a list - Usage: insertItem <index> <list> <value>"
+    "insertItem": "Insert an item into a list - Usage: insertItem <index> <list> <value>",
+    "dict": "Create a dictionary - Usage: dict <number of key-value pairs> <key 1> <value 1> ... <key n> <value n>",
+    "getDictItem": "Get an item from a dictionary - Usage: getDictItem <dictionary> <key>",
+    "setDictItem": "Set a dictionary item - Usage: setDictItem <dictionary> <key> <value>",
+    "delDictItem": "Delete a dictionary item - Usage: delDictItem <dictionary> <key>",
+    "dictKeys": "Get keys from a dictionary - Usage: dictKeys <dictionary>",
+    "dictValues": "Get values from a dictionary - Usage: dictValues <dictionary>",
+    "inDict": "Check if key is in dictionary - Usage: inDict <key> <dictionary>",
+    "hasKey": "Check if dictionary has a key - Usage: hasKey <dictionary> <key>",
+    "httpGet": "Get data from a REST API - Usage: httpGet <url>",
+    "convList": "Convert a string to a list - Usage: convList <string>",
+    "parseJson": "Parse JSON data - Usage: parseJson <json string>"
 }
 SYMBOL_DELIMS: list[Any] = []
 KEEP_WHITESPACE = False
@@ -317,6 +330,86 @@ def evaluate(tokens, cursor):
             raise IndexError(f"Index {index} out of bounds for list of length {len(lst)}")
         lst.insert(index, value)
         return None
+    elif token == "dict":
+        count = evaluate(tokens, cursor)
+        if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+            raise ValueError(f"Expected non-negative integer for dict count, got {count}")
+        result_dict: dict[Any, Any] = {}
+        for _ in range(count):
+            key = evaluate(tokens, cursor)
+            value = evaluate(tokens, cursor)
+            result_dict[key] = value
+        return result_dict
+    elif token == "getDictItem":
+        dct = evaluate(tokens, cursor)
+        key = evaluate(tokens, cursor)
+        if not isinstance(dct, dict):
+            raise ValueError(f"Expected dictionary for getDictItem, got {dct}")
+        return dct.get(key, None)
+    elif token == "setDictItem":
+        dct = evaluate(tokens, cursor)
+        key = evaluate(tokens, cursor)
+        value = evaluate(tokens, cursor)
+        if not isinstance(dct, dict):
+            raise ValueError(f"Expected dictionary for setDictItem, got {dct}")
+        dct[key] = value
+        return None
+    elif token == "delDictItem":
+        dct = evaluate(tokens, cursor)
+        key = evaluate(tokens, cursor)
+        if not isinstance(dct, dict):
+            raise ValueError(f"Expected dictionary for delDictItem, got {dct}")
+        if key in dct:
+            del dct[key]
+        return None
+    elif token == "dictKeys":
+        dct = evaluate(tokens, cursor)
+        if not isinstance(dct, dict):
+            raise ValueError(f"Expected dictionary for dictKeys, got {dct}")
+        return list(dct.keys())
+    elif token == "dictValues":
+        dct = evaluate(tokens, cursor)
+        if not isinstance(dct, dict):
+            raise ValueError(f"Expected dictionary for dictValues, got {dct}")
+        return list(dct.values())
+    elif token == "inDict":
+        key = evaluate(tokens, cursor)
+        dct = evaluate(tokens, cursor)
+        if not isinstance(dct, dict):
+            raise ValueError(f"Expected dictionary for inDict, got {dct}")
+        return key in dct
+    elif token == "hasKey":
+        dct = evaluate(tokens, cursor)
+        key = evaluate(tokens, cursor)
+        if not isinstance(dct, dict):
+            raise ValueError(f"Expected dictionary for hasKey, got {dct}")
+        return key in dct
+    elif token == "httpGet":
+        url = evaluate(tokens, cursor)
+        if not isinstance(url, str):
+            raise ValueError(f"Expected string URL for httpGet, got {url}")
+        try:
+            with urllib.request.urlopen(url) as response:
+                return response.read().decode('utf-8')
+        except Exception as e:
+            raise ValueError(f"Error fetching URL {url}: {e}")
+    elif token == "parseJson":
+        json_string = evaluate(tokens, cursor)
+        if not isinstance(json_string, str):
+            raise ValueError(f"Expected string for parseJson, got {json_string}")
+        try:
+            import json
+            return json.loads(json_string)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"Error parsing JSON: {e}")
+    elif token == "convList":
+        list_string = evaluate(tokens, cursor)
+        if not isinstance(list_string, str):
+            raise ValueError(f"Expected string for convList, got {list_string}")
+        try:
+            return eval(list_string)
+        except Exception as e:
+            raise ValueError(f"Error converting string to list: {e}")
     else:
         try:
             return variables[token]

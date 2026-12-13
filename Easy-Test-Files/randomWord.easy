@@ -1,0 +1,3 @@
+let words convList httpGet "https://api.frontendexpert.io/api/fe/wordle-words"
+let word getItem randint 0 len words words
+show word
