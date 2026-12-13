@@ -16,8 +16,8 @@ WORD_DELIMS: list[str] = [
     "randint", "randfloat", "true", "false", "input",
     "clear", "exit", "while", "endIf", "endWhile",
     "str", "int", "abs", "mod", "uppercase", "lowercase", "len", "neg", "isEven", "isOdd",
-    "getChar", "substring", "isDigit", "isString", "randfloat", "wait", 
-    "list"
+    "getChar", "substring", "isDigit", "isString", "randfloat", "wait",
+    "list", "getItem", "setItem", "delItem", "appendItem", "insertItem"
 ]
 KEYWORD_USAGE = {
     "and": "AND operator - Usage: and <expression1> <expression2>",
@@ -50,7 +50,7 @@ KEYWORD_USAGE = {
     "mod": "Modulo operation - Usage: mod <expression1> <expression2>",
     "uppercase": "Convert string to uppercase - Usage: uppercase <expression>",
     "lowercase": "Convert string to lowercase - Usage: lowercase <expression>",
-    "len": "Get length of string - Usage: len <expression>",
+    "len": "Get length of a string or list - Usage: len <expression>",
     "neg": "Negate a number - Usage: neg <expression>",
     "isEven": "Check if number is even - Usage: isEven <expression>",
     "isOdd": "Check if number is odd - Usage: isOdd <expression>",
@@ -59,7 +59,12 @@ KEYWORD_USAGE = {
     "isDigit": "Check if string is a digit - Usage: isDigit <string>",
     "wait": "Wait for a specified number of seconds - Usage: wait <seconds>",
     "isString": "Check if value is a string - Usage: isString <value>",
-    "list": "Create a list - Usage: let <variable> list <number of elements> '<element 1>' '<element 2>' ... '<element n>'"
+    "list": "Create a list - Usage: list <number of elements> <element 1> ... <element n>",
+    "getItem": "Get an item from a list - Usage: getItem <index> <list>",
+    "setItem": "Set a list item - Usage: setItem <index> <list> <value>",
+    "delItem": "Delete a list item - Usage: delItem <index> <list>",
+    "appendItem": "Append an item to a list - Usage: appendItem <list> <value>",
+    "insertItem": "Insert an item into a list - Usage: insertItem <index> <list> <value>"
 }
 SYMBOL_DELIMS: list[Any] = []
 KEEP_WHITESPACE = False

@@ -12,7 +12,8 @@ KEYWORDS = {
     "clear", "exit", "endIf", "endWhile",
     "str", "int", "abs", "mod", "uppercase", "lowercase", "len", "neg",
     "isEven", "isOdd", "getChar", "substring", "isDigit", "isString",
-    "wait",
+    "wait", "list", "getItem", "setItem", "delItem", "appendItem",
+    "insertItem",
 }
 STRING_PATTERN = r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\''
 TOKEN_PATTERN = re.compile(
@@ -164,7 +165,7 @@ async def evaluate(
         if token == "lowercase":
             return str(await expression()).lower()
         if token == "len":
-            return len(str(await expression()))
+            return len(await expression())
         if token == "neg":
             return -(await expression())
         if token == "isEven":
@@ -186,6 +187,63 @@ async def evaluate(
             return isinstance(await expression(), str)
         if token == "wait":
             await asyncio.sleep(float(await expression()))
+            return None
+        if token == "list":
+            count = await expression()
+            if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+                raise ValueError(f"Expected non-negative integer for list count, got {count}")
+            return [await expression() for _ in range(count)]
+        if token == "getItem":
+            index = await expression()
+            value = await expression()
+            if not isinstance(value, list):
+                raise ValueError(f"Expected list for getItem, got {value}")
+            if not isinstance(index, int) or isinstance(index, bool):
+                raise ValueError(f"Expected integer index for getItem, got {index}")
+            if index < 0 or index >= len(value):
+                raise IndexError(f"Index {index} out of bounds for list of length {len(value)}")
+            return value[index]
+        if token == "setItem":
+            index = await expression()
+            value = await expression()
+            item = await expression()
+            if not isinstance(value, list):
+                raise ValueError(f"Expected list for setItem, got {value}")
+            if not isinstance(index, int) or isinstance(index, bool):
+                raise ValueError(f"Expected integer index for setItem, got {index}")
+            if index < 0 or index >= len(value):
+                raise IndexError(f"Index {index} out of bounds for list of length {len(value)}")
+            value[index] = item
+            return None
+        if token == "delItem":
+            index = await expression()
+            value = await expression()
+            if not isinstance(value, list):
+                raise ValueError(f"Expected list for delItem, got {value}")
+            if not isinstance(index, int) or isinstance(index, bool):
+                raise ValueError(f"Expected integer index for delItem, got {index}")
+            if index < 0 or index >= len(value):
+                raise IndexError(f"Index {index} out of bounds for list of length {len(value)}")
+            del value[index]
+            return None
+        if token == "appendItem":
+            value = await expression()
+            item = await expression()
+            if not isinstance(value, list):
+                raise ValueError(f"Expected list for appendItem, got {value}")
+            value.append(item)
+            return None
+        if token == "insertItem":
+            index = await expression()
+            value = await expression()
+            item = await expression()
+            if not isinstance(value, list):
+                raise ValueError(f"Expected list for insertItem, got {value}")
+            if not isinstance(index, int) or isinstance(index, bool):
+                raise ValueError(f"Expected integer index for insertItem, got {index}")
+            if index < 0 or index > len(value):
+                raise IndexError(f"Index {index} out of bounds for list of length {len(value)}")
+            value.insert(index, item)
             return None
         try:
             return int(token)
