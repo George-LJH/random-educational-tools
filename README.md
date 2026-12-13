@@ -1,7 +1,7 @@
 # Easy Lang + Codon Chart
 ## Contents
 * Easy Lang V1 and V2
-* Codon Chart Solver(Use at your own risk! Not guarenteed to be right!)
+* Codon Chart Solver(Use at your own risk! Not guaranteed to be right!)
 ### Codon Chart
 * Just use the python script ```main.py```
 * Follow the prompts
@@ -29,16 +29,19 @@ let answer randint 1 100
 let min 0
 let max 100
 while ne answer guess
-    show add add add "Input a number from " string min " to " str  max
-    let guess input
+    show add add add "Input a number from " str min " to " str max
+    let guess int input
     if gt guess answer
         let max guess
     endIf
     if lt guess answer
-        let max guess
+        let min guess
     endIf
 endWhile
 show "You guessed the number!"
 </code></pre>
 <img src="guessNumV2.png">
-<p>As you can see, that was very easy compared to V1, since we can put programs on new lines.<p>
+<p>As you can see, that was very easy compared to V1, since we can put statements on new lines instead of seperating them by semicolons. However, spacing is still enforeced, which is something I doesn't know how to fix since I doesn't know how to make it work correctly.<p>
+
+## Why I built it
+<p>I built all of these because I have always wanted to code a codon chart after I learned about them and I wanted to built a coding language since I thought that was cool a couple years ago.</p>
