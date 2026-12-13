@@ -1,0 +1,4 @@
+let List list 2 "foo" "bar"
+show List
+show len List
+show getItem 1 List

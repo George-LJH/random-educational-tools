@@ -6,7 +6,9 @@ import random
 import readline
 from pathlib import Path
 import time
-    
+
+
+
 WORD_DELIMS: list[str] = [
     "and", "or", "not", "if", "while", "show", "let",
     "add", "subtract", "multiply", "divide",
@@ -14,7 +16,8 @@ WORD_DELIMS: list[str] = [
     "randint", "randfloat", "true", "false", "input",
     "clear", "exit", "while", "endIf", "endWhile",
     "str", "int", "abs", "mod", "uppercase", "lowercase", "len", "neg", "isEven", "isOdd",
-    "getChar", "substring", "isDigit", "isString", "randfloat", "wait"
+    "getChar", "substring", "isDigit", "isString", "randfloat", "wait", 
+    "list"
 ]
 KEYWORD_USAGE = {
     "and": "AND operator - Usage: and <expression1> <expression2>",
@@ -55,7 +58,8 @@ KEYWORD_USAGE = {
     "substring": "Get substring - Usage: substring <string> <start> <end>",
     "isDigit": "Check if string is a digit - Usage: isDigit <string>",
     "wait": "Wait for a specified number of seconds - Usage: wait <seconds>",
-    "isString": "Check if value is a string - Usage: isString <value>"
+    "isString": "Check if value is a string - Usage: isString <value>",
+    "list": "Create a list - Usage: let <variable> list <number of elements> '<element 1>' '<element 2>' ... '<element n>'"
 }
 SYMBOL_DELIMS: list[Any] = []
 KEEP_WHITESPACE = False
@@ -218,7 +222,7 @@ def evaluate(tokens, cursor):
         return str(string).lower()
     elif token == "len":
         value = evaluate(tokens, cursor)
-        return len(str(value))
+        return len(value)
     elif token == "neg":
         num = evaluate(tokens, cursor)
         return -num
@@ -250,6 +254,63 @@ def evaluate(tokens, cursor):
     elif token == "wait":
         seconds = evaluate(tokens, cursor)
         time.sleep(float(seconds))
+        return None
+    elif token == "list":
+        count = evaluate(tokens, cursor)
+        if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+            raise ValueError(f"Expected non-negative integer for list count, got {count}")
+        return [evaluate(tokens, cursor) for _ in range(count)]
+    elif token == "getItem":
+        index = evaluate(tokens, cursor)
+        lst = evaluate(tokens, cursor)
+        if not isinstance(lst, list):
+            raise ValueError(f"Expected list for getItem, got {lst}")
+        if not isinstance(index, int) or isinstance(index, bool):
+            raise ValueError(f"Expected integer index for getItem, got {index}")
+        if index < 0 or index >= len(lst):
+            raise IndexError(f"Index {index} out of bounds for list of length {len(lst)}")
+        return lst[index]
+    elif token == "setItem":
+        index = evaluate(tokens, cursor)
+        lst = evaluate(tokens, cursor)
+        value = evaluate(tokens, cursor)
+        if not isinstance(lst, list):
+            raise ValueError(f"Expected list for setItem, got {lst}")
+        if not isinstance(index, int) or isinstance(index, bool):
+            raise ValueError(f"Expected integer index for setItem, got {index}")
+        if index < 0 or index >= len(lst):
+            raise IndexError(f"Index {index} out of bounds for list of length {len(lst)}")
+        lst[index] = value
+        return None
+    elif token == "delItem":
+        index = evaluate(tokens, cursor)
+        lst = evaluate(tokens, cursor)
+        if not isinstance(lst, list):
+            raise ValueError(f"Expected list for delItem, got {lst}")
+        if not isinstance(index, int) or isinstance(index, bool):
+            raise ValueError(f"Expected integer index for delItem, got {index}")
+        if index < 0 or index >= len(lst):
+            raise IndexError(f"Index {index} out of bounds for list of length {len(lst)}")
+        del lst[index]
+        return None
+    elif token == "appendItem":
+        lst = evaluate(tokens, cursor)
+        value = evaluate(tokens, cursor)
+        if not isinstance(lst, list):
+            raise ValueError(f"Expected list for appendItem, got {lst}")
+        lst.append(value)
+        return None
+    elif token == "insertItem":
+        index = evaluate(tokens, cursor)
+        lst = evaluate(tokens, cursor)
+        value = evaluate(tokens, cursor)
+        if not isinstance(lst, list):
+            raise ValueError(f"Expected list for insertItem, got {lst}")
+        if not isinstance(index, int) or isinstance(index, bool):
+            raise ValueError(f"Expected integer index for insertItem, got {index}")
+        if index < 0 or index > len(lst):
+            raise IndexError(f"Index {index} out of bounds for list of length {len(lst)}")
+        lst.insert(index, value)
         return None
     else:
         try:
