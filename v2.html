@@ -23,8 +23,20 @@
 
         .toolbar {
             display: flex;
+            flex-wrap: wrap;
             gap: 0.6rem;
             margin-bottom: 0.75rem;
+        }
+
+        .step-limit {
+            align-items: center;
+            display: flex;
+            gap: 0.4rem;
+            margin-left: auto;
+        }
+
+        #step-limit {
+            width: 7rem;
         }
 
         button {
@@ -128,6 +140,10 @@
             <button id="save-file" type="button">Export .easy file</button>
             <button id="run" type="button">Run</button>
             <button id="clear" type="button">Clear terminal</button>
+            <label class="step-limit" for="step-limit">
+                Step limit
+                <input id="step-limit" type="number" min="1" max="1000000" value="10000">
+            </label>
         </div>
 
         <label for="editor">Program</label>
@@ -212,6 +228,28 @@ show add "Hello, " name</textarea>
                 <dd>Append an item — <code>appendItem &lt;list&gt; &lt;value&gt;</code></dd>
                 <dt><code>insertItem</code></dt>
                 <dd>Insert an item — <code>insertItem &lt;index&gt; &lt;list&gt; &lt;value&gt;</code></dd>
+                <dt><code>dict</code></dt>
+                <dd>Create a dictionary — <code>dict &lt;count&gt; &lt;key 1&gt; &lt;value 1&gt; ...</code></dd>
+                <dt><code>getDictItem</code></dt>
+                <dd>Get a dictionary item — <code>getDictItem &lt;dictionary&gt; &lt;key&gt;</code></dd>
+                <dt><code>setDictItem</code></dt>
+                <dd>Set a dictionary item — <code>setDictItem &lt;dictionary&gt; &lt;key&gt; &lt;value&gt;</code></dd>
+                <dt><code>delDictItem</code></dt>
+                <dd>Delete a dictionary item — <code>delDictItem &lt;dictionary&gt; &lt;key&gt;</code></dd>
+                <dt><code>dictKeys</code></dt>
+                <dd>Get dictionary keys — <code>dictKeys &lt;dictionary&gt;</code></dd>
+                <dt><code>dictValues</code></dt>
+                <dd>Get dictionary values — <code>dictValues &lt;dictionary&gt;</code></dd>
+                <dt><code>inDict</code></dt>
+                <dd>Check if a key is in a dictionary — <code>inDict &lt;key&gt; &lt;dictionary&gt;</code></dd>
+                <dt><code>hasKey</code></dt>
+                <dd>Check if a dictionary has a key — <code>hasKey &lt;dictionary&gt; &lt;key&gt;</code></dd>
+                <dt><code>httpGet</code></dt>
+                <dd>Fetch response text from a REST URL — <code>httpGet &lt;url&gt;</code></dd>
+                <dt><code>parseJson</code></dt>
+                <dd>Parse JSON text — <code>parseJson &lt;json string&gt;</code></dd>
+                <dt><code>convList</code></dt>
+                <dd>Convert a list-formatted string — <code>convList &lt;string&gt;</code></dd>
                 <dt><code>neg</code></dt>
                 <dd>Negate a number — <code>neg &lt;expression&gt;</code></dd>
                 <dt><code>isEven</code></dt>
@@ -261,6 +299,19 @@ from langv2_pyscript import ReplSession, run_source
 
 pending_input = None
 repl_session = ReplSession()
+
+
+def get_max_steps():
+    field = document.querySelector("#step-limit")
+    try:
+        max_steps = int(str(field.value))
+    except (TypeError, ValueError):
+        raise ValueError("Step limit must be a whole number")
+    if max_steps < 1:
+        raise ValueError("Step limit must be at least 1")
+    if max_steps > 1_000_000:
+        raise ValueError("Step limit cannot exceed 1000000")
+    return max_steps
 
 
 async def read_input():
@@ -326,7 +377,12 @@ def submit_repl(event):
 async def run_repl_line(value):
     field = document.querySelector("#repl-input")
     try:
-        await repl_session.submit_line(value, read_input, write_repl_output)
+        await repl_session.submit_line(
+            value,
+            read_input,
+            write_repl_output,
+            max_steps=get_max_steps(),
+        )
     except Exception as error:
         write_repl_output(f"Error: {error}\n")
     finally:
@@ -350,6 +406,7 @@ async def run_code(event):
             str(document.querySelector("#editor").value),
             input_fn=read_input,
             output_fn=write_output,
+            max_steps=get_max_steps(),
         )
     except Exception as error:
         write_output(f"\nError: {error}\n")

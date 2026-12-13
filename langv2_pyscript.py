@@ -1,7 +1,11 @@
 import asyncio
+import ast
+import json
 import random
 import re
 from collections.abc import Awaitable, Callable
+# pyrefly: ignore[missing-import]
+from js import fetch
 
 
 KEYWORDS = {
@@ -13,7 +17,67 @@ KEYWORDS = {
     "str", "int", "abs", "mod", "uppercase", "lowercase", "len", "neg",
     "isEven", "isOdd", "getChar", "substring", "isDigit", "isString",
     "wait", "list", "getItem", "setItem", "delItem", "appendItem",
-    "insertItem",
+    "insertItem", "dict", "getDictItem", "setDictItem", "delDictItem",
+    "dictKeys", "dictValues", "inDict", "hasKey",
+    "httpGet", "parseJson", "convList",
+}
+KEYWORD_USAGE = {
+    "and": "and <expression1> <expression2>",
+    "or": "or <expression1> <expression2>",
+    "not": "not <expression>",
+    "if": "if <condition> ... endIf",
+    "while": "while <condition> ... endWhile",
+    "show": "show <expression>",
+    "let": "let <variable> <expression>",
+    "add": "add <expression1> <expression2>",
+    "subtract": "subtract <expression1> <expression2>",
+    "multiply": "multiply <expression1> <expression2>",
+    "divide": "divide <expression1> <expression2>",
+    "eq": "eq <expression1> <expression2>",
+    "gt": "gt <expression1> <expression2>",
+    "lt": "lt <expression1> <expression2>",
+    "gte": "gte <expression1> <expression2>",
+    "lte": "lte <expression1> <expression2>",
+    "ne": "ne <expression1> <expression2>",
+    "randint": "randint <min> <max>",
+    "randfloat": "randfloat <min> <max>",
+    "true": "Boolean true value",
+    "false": "Boolean false value",
+    "input": "input",
+    "clear": "clear",
+    "exit": "exit",
+    "str": "str <expression>",
+    "int": "int <expression>",
+    "abs": "abs <expression>",
+    "mod": "mod <expression1> <expression2>",
+    "uppercase": "uppercase <expression>",
+    "lowercase": "lowercase <expression>",
+    "len": "len <expression>",
+    "neg": "neg <expression>",
+    "isEven": "isEven <expression>",
+    "isOdd": "isOdd <expression>",
+    "getChar": "getChar <string> <index>",
+    "substring": "substring <string> <start> <end>",
+    "isDigit": "isDigit <string>",
+    "isString": "isString <value>",
+    "wait": "wait <seconds>",
+    "list": "list <count> <item 1> ... <item n>",
+    "getItem": "getItem <index> <list>",
+    "setItem": "setItem <index> <list> <value>",
+    "delItem": "delItem <index> <list>",
+    "appendItem": "appendItem <list> <value>",
+    "insertItem": "insertItem <index> <list> <value>",
+    "dict": "dict <count> <key 1> <value 1> ...",
+    "getDictItem": "getDictItem <dictionary> <key>",
+    "setDictItem": "setDictItem <dictionary> <key> <value>",
+    "delDictItem": "delDictItem <dictionary> <key>",
+    "dictKeys": "dictKeys <dictionary>",
+    "dictValues": "dictValues <dictionary>",
+    "inDict": "inDict <key> <dictionary>",
+    "hasKey": "hasKey <dictionary> <key>",
+    "httpGet": "httpGet <url>",
+    "parseJson": "parseJson <json string>",
+    "convList": "convList <string>",
 }
 STRING_PATTERN = r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\''
 TOKEN_PATTERN = re.compile(
@@ -100,7 +164,10 @@ async def evaluate(
             name = tokens[cursor[0]]
             cursor[0] += 1
             if name in KEYWORDS:
-                raise ValueError(f"Invalid variable name: {name} is reserved")
+                raise ValueError(
+                    f"Invalid variable name: {name}\nReserved for keyword {name} USAGE\n"
+                    f"* {KEYWORD_USAGE.get(name, 'No usage available')}"
+                )
             variables[name] = await expression()
             return variables[name]
         if token in ("add", "subtract", "multiply", "divide", "eq", "gt", "lt", "gte", "lte", "ne", "and", "or", "mod"):
@@ -245,6 +312,92 @@ async def evaluate(
                 raise IndexError(f"Index {index} out of bounds for list of length {len(value)}")
             value.insert(index, item)
             return None
+        if token == "dict":
+            count = await expression()
+            if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+                raise ValueError(f"Expected non-negative integer for dict count, got {count}")
+            result = {}
+            for _ in range(count):
+                key = await expression()
+                value = await expression()
+                result[key] = value
+            return result
+        if token == "getDictItem":
+            value = await expression()
+            key = await expression()
+            if not isinstance(value, dict):
+                raise ValueError(f"Expected dictionary for getDictItem, got {value}")
+            return value.get(key)
+        if token == "setDictItem":
+            value = await expression()
+            key = await expression()
+            item = await expression()
+            if not isinstance(value, dict):
+                raise ValueError(f"Expected dictionary for setDictItem, got {value}")
+            value[key] = item
+            return None
+        if token == "delDictItem":
+            value = await expression()
+            key = await expression()
+            if not isinstance(value, dict):
+                raise ValueError(f"Expected dictionary for delDictItem, got {value}")
+            if key in value:
+                del value[key]
+            return None
+        if token == "dictKeys":
+            value = await expression()
+            if not isinstance(value, dict):
+                raise ValueError(f"Expected dictionary for dictKeys, got {value}")
+            return list(value.keys())
+        if token == "dictValues":
+            value = await expression()
+            if not isinstance(value, dict):
+                raise ValueError(f"Expected dictionary for dictValues, got {value}")
+            return list(value.values())
+        if token in ("inDict", "hasKey"):
+            if token == "inDict":
+                key = await expression()
+                value = await expression()
+            else:
+                value = await expression()
+                key = await expression()
+            if not isinstance(value, dict):
+                raise ValueError(f"Expected dictionary for {token}, got {value}")
+            return key in value
+        if token == "httpGet":
+            url = await expression()
+            if not isinstance(url, str):
+                raise ValueError(f"Expected string URL for httpGet, got {url}")
+            try:
+                response = await fetch(url)
+                if not response.ok:
+                    raise ValueError(
+                        f"Error fetching URL {url}: HTTP {response.status}"
+                    )
+                return await response.text()
+            except Exception as error:
+                if isinstance(error, ValueError):
+                    raise
+                raise ValueError(f"Error fetching URL {url}: {error}") from error
+        if token == "parseJson":
+            json_string = await expression()
+            if not isinstance(json_string, str):
+                raise ValueError(f"Expected string for parseJson, got {json_string}")
+            try:
+                return json.loads(json_string)
+            except json.JSONDecodeError as error:
+                raise ValueError(f"Error parsing JSON: {error}") from error
+        if token == "convList":
+            list_string = await expression()
+            if not isinstance(list_string, str):
+                raise ValueError(f"Expected string for convList, got {list_string}")
+            try:
+                value = ast.literal_eval(list_string)
+            except (ValueError, SyntaxError) as error:
+                raise ValueError(f"Error converting string to list: {error}") from error
+            if not isinstance(value, list):
+                raise ValueError(f"Expected a list string, got {list_string}")
+            return value
         try:
             return int(token)
         except ValueError as error:
@@ -307,16 +460,18 @@ async def run_source(
 
 
 class ReplSession:
-    def __init__(self) -> None:
+    def __init__(self, max_steps: int = 10_000) -> None:
         self.variables: dict[str, object] = {}
         self.buffer: list[str] = []
         self.closed = False
+        self.max_steps = max_steps
 
     async def submit_line(
         self,
         line: str,
         input_fn: InputFunction,
         output_fn: OutputFunction,
+        max_steps: int | None = None,
     ) -> bool:
         if self.closed:
             return True
@@ -350,6 +505,7 @@ class ReplSession:
                     source,
                     input_fn,
                     output_fn,
+                    max_steps=max_steps if max_steps is not None else self.max_steps,
                     variables=self.variables,
                 )
         except ProgramExit:

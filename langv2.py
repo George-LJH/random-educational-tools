@@ -1,4 +1,5 @@
 import sys
+import ast
 from typing import Any
 import re
 import os
@@ -407,9 +408,12 @@ def evaluate(tokens, cursor):
         if not isinstance(list_string, str):
             raise ValueError(f"Expected string for convList, got {list_string}")
         try:
-            return eval(list_string)
-        except Exception as e:
+            value = ast.literal_eval(list_string)
+        except (ValueError, SyntaxError) as e:
             raise ValueError(f"Error converting string to list: {e}")
+        if not isinstance(value, list):
+            raise ValueError(f"Expected a list string, got {list_string}")
+        return value
     else:
         try:
             return variables[token]
